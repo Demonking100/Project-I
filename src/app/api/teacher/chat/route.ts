@@ -33,7 +33,9 @@ const chatSchema = z.object({
 function getModelFallbacks(provider: string, requestedModel: string): string[] {
   if (provider === "google") {
     return Array.from(
-      new Set([requestedModel, "gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-flash"].filter(Boolean))
+      new Set(
+        [requestedModel, "gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.5-flash"].filter(Boolean)
+      )
     );
   }
   if (provider === "groq") {
@@ -48,7 +50,6 @@ function getModelFallbacks(provider: string, requestedModel: string): string[] {
           requestedModel,
           "meta-llama/llama-3.3-70b-instruct:free",
           "google/gemini-2.0-flash-exp:free",
-          "openai/gpt-4o-mini",
         ].filter(Boolean)
       )
     );
@@ -56,6 +57,70 @@ function getModelFallbacks(provider: string, requestedModel: string): string[] {
   return [requestedModel || "gpt-4o-mini"];
 }
 
+// Direct Gemini REST streaming via SSE — most reliable for Gemini keys
+async function* streamGeminiDirectRest(
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  messages: Array<{ role: "user" | "assistant"; content: string }>
+): AsyncGenerator<string> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+
+  const contents = messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }],
+  }));
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents,
+      generationConfig: { maxOutputTokens: 1500, temperature: 0.7 },
+    }),
+  });
+
+  if (!res.ok || !res.body) {
+    const errData = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+    throw new Error(errData.error?.message ?? `Gemini REST error (${res.status})`);
+  }
+
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+
+    const lines = buf.split("\n");
+    buf = lines.pop() ?? "";
+
+    for (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const raw = line.slice(5).trim();
+      if (raw === "[DONE]") return;
+      try {
+        const chunk = JSON.parse(raw) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          error?: { message?: string };
+        };
+        if (chunk.error?.message) throw new Error(chunk.error.message);
+        const text = chunk.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+        if (text) yield text;
+      } catch (e) {
+        if (e instanceof SyntaxError) continue; // partial JSON, skip
+        throw e;
+      }
+    }
+  }
+}
+
+// Non-streaming Gemini REST fallback for when streaming fails
 async function callGeminiDirectRest(
   apiKey: string,
   model: string,
@@ -77,7 +142,7 @@ async function callGeminiDirectRest(
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents,
-      generationConfig: { maxOutputTokens: 1024 },
+      generationConfig: { maxOutputTokens: 1500 },
     }),
   });
 
@@ -134,7 +199,7 @@ export async function POST(req: NextRequest) {
     ? `You are Pando, a warm, patient, encouraging AI Teacher inside Nest app.
 
 RULES:
-1. Detect the language the user is writing in and reply in THAT SAME language automatically (English, Hindi, Hinglish, etc.). Hint: ${language}.
+1. Detect the language the user is writing in and reply in THAT SAME language automatically (English, Hindi, Hinglish, Urdu, etc.). Hint: ${language}.
 2. Explanation depth: ${level} (ELI5 = very simple analogies; Normal = clear step-by-step; Advanced = technical depth).
 3. Teach with intuition first, then build detail, and end with one quick check-in question.
 4. Prioritize the retrieved book/notes context below and cite page numbers inline as [Book Title, p.X]. If the user asks a general follow-up not covered in the notes, briefly mention that and still help them learn it.
@@ -143,13 +208,69 @@ RETRIEVED CONTEXT:
 ${contextBlock}`
     : `You are Pando, a warm, patient, encouraging AI Teacher inside Nest app.
 RULES:
-1. Detect the language the user is writing in and reply in THAT SAME language automatically (English, Hindi, Hinglish, etc.). Hint: ${language}.
+1. Detect the language the user is writing in and reply in THAT SAME language automatically (English, Hindi, Hinglish, Urdu, etc.). Hint: ${language}.
 2. Explanation depth: ${level} (ELI5 = very simple analogies; Normal = clear step-by-step; Advanced = technical depth).
 3. Teach clearly with intuition, a concrete example, and end with one quick check-in question.`;
 
   const candidates = customBaseUrl ? [modelName || "gpt-4o-mini"] : getModelFallbacks(provider, modelName);
   let lastError = "Failed to get response from AI provider.";
 
+  // For Google provider: use direct REST streaming first (most reliable)
+  if (provider === "google" && !customBaseUrl) {
+    for (const candidateModel of candidates) {
+      try {
+        const gen = streamGeminiDirectRest(apiKey, candidateModel, systemPrompt, cleanMessages);
+        const encoder = new TextEncoder();
+
+        const stream = new ReadableStream({
+          async start(controller) {
+            let hadContent = false;
+            try {
+              for await (const chunk of gen) {
+                if (chunk) {
+                  hadContent = true;
+                  controller.enqueue(encoder.encode(chunk));
+                }
+              }
+              if (!hadContent) {
+                controller.enqueue(encoder.encode("I'm having trouble generating a response right now. Please try again."));
+              }
+              controller.close();
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : "Stream error";
+              controller.enqueue(encoder.encode(`\n\n[Error: ${msg}]`));
+              controller.close();
+            }
+          },
+        });
+
+        return new Response(stream, {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : String(err);
+        // Try next model in fallback chain
+      }
+    }
+
+    // If streaming failed for all models, try non-streaming REST
+    for (const candidateModel of candidates) {
+      try {
+        const text = await callGeminiDirectRest(apiKey, candidateModel, systemPrompt, cleanMessages);
+        return new Response(text, {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : String(err);
+      }
+    }
+
+    return NextResponse.json({ error: lastError }, { status: 500 });
+  }
+
+  // For all other providers: use AI SDK streamText
   for (const candidateModel of candidates) {
     try {
       const model = buildLanguageModel(provider, candidateModel, apiKey, customBaseUrl);
@@ -157,7 +278,7 @@ RULES:
         model,
         system: systemPrompt,
         messages: cleanMessages,
-        maxTokens: 1024,
+        maxTokens: 1500,
       });
 
       const iterator = result.textStream[Symbol.asyncIterator]();
@@ -194,21 +315,6 @@ RULES:
       });
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
-    }
-  }
-
-  // Direct Gemini REST API fallback if AI SDK Google adapter failed
-  if (provider === "google" && !customBaseUrl) {
-    for (const candidateModel of candidates) {
-      try {
-        const text = await callGeminiDirectRest(apiKey, candidateModel, systemPrompt, cleanMessages);
-        return new Response(text, {
-          status: 200,
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
-      } catch (err) {
-        lastError = err instanceof Error ? err.message : String(err);
-      }
     }
   }
 

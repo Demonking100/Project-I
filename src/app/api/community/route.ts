@@ -46,6 +46,7 @@ const DEFAULT_DB: CommunityDB = {
       name: "DSA & Coding Ground",
       topic: "Algorithms, LeetCode & System Design",
       visibility: "public",
+      inviteCode: "DSA101",
       owner: "SilentPanda-402",
       members: ["SilentPanda-402", "ZenOwl-119", "AlgoFox-307"],
     },
@@ -54,6 +55,7 @@ const DEFAULT_DB: CommunityDB = {
       name: "Exam Prep Room",
       topic: "Daily Pomodoro sprints & revision notes",
       visibility: "public",
+      inviteCode: "EXAM24",
       owner: "CalmFox-881",
       members: ["CalmFox-881", "NightOwl-512"],
     },
@@ -62,6 +64,7 @@ const DEFAULT_DB: CommunityDB = {
       name: "Mindful Study Club",
       topic: "Breathing, journaling & steady habits",
       visibility: "public",
+      inviteCode: "CALM99",
       owner: "BrightBear-204",
       members: ["BrightBear-204"],
     },
@@ -96,6 +99,7 @@ function normalizeGroups(groups: StudyGroup[]): StudyGroup[] {
   return groups.map((g) => ({
     ...g,
     visibility: g.visibility ?? "public",
+    inviteCode: g.inviteCode ?? g.id.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase(),
     owner: g.owner ?? g.members[0] ?? "Anonymous",
   }));
 }
@@ -224,7 +228,7 @@ export async function POST(req: NextRequest) {
       name: act.name,
       topic: act.topic,
       visibility: act.visibility,
-      inviteCode: act.visibility === "private" ? makeInviteCode() : undefined,
+      inviteCode: makeInviteCode(),
       owner: act.member,
       members: [act.member],
     };

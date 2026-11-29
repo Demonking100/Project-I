@@ -178,6 +178,7 @@ interface NestState {
   incrementFocusSession: (minutes: number) => void;
   completeAdventure: (xp: number, coins: number, sprinkles: number, memory: string) => void;
   toggleDarkMode: () => void;
+  setProfile: (patch: Partial<Pick<NestState, "userName" | "studyGoal">>) => void;
   setSettings: (patch: Partial<Pick<NestState, "themeAccent" | "focusReminders" | "soundHaptics" | "language">>) => void;
   addTeacherDoc: (doc: TeacherDoc) => void;
   toggleTeacherDoc: (id: string) => void;
@@ -704,6 +705,7 @@ export const useNestStore = create<NestState>()(
       },
 
       toggleDarkMode: () => set((s) => ({ darkMode: !s.darkMode })),
+      setProfile: (patch) => set((s) => ({ ...s, ...patch })),
       setSettings: (patch) => set((s) => ({ ...s, ...patch })),
 
       addTeacherDoc: (doc) =>
