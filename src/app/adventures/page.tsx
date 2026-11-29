@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Card, Button, Modal } from "@/components/ui/primitives";
 import { Pando } from "@/components/pando/Pando";
 import { useNestStore } from "@/store/useNestStore";
-import { Compass, Sparkles, Zap } from "lucide-react";
+import { Compass, Sparkles, Zap, Gem, MapPin } from "lucide-react";
 
 interface Expedition {
   id: string;
@@ -27,7 +27,7 @@ const EXPEDITIONS: Expedition[] = [
     rewardSprinkles: 10,
     prompt: "Pando finds an ancient scroll sealed with a study riddle: 'What grows stronger every time you test it instead of just reading it?'",
     choices: [
-      { label: "Active Recall! 🧠", outcome: "Correct! The scroll glows and drops extra coins!", bonusCoins: 25 },
+      { label: "Active Recall!", outcome: "Correct! The scroll glows and drops extra coins!", bonusCoins: 25 },
       { label: "Re-reading 10 times", outcome: "Pando giggles—active recall is faster, but you still found treasure!", bonusCoins: 5 },
     ],
   },
@@ -40,7 +40,7 @@ const EXPEDITIONS: Expedition[] = [
     rewardSprinkles: 15,
     prompt: "A friendly mountain owl asks: 'Before coding a hard problem, what should you always do first?'",
     choices: [
-      { label: "Trace a small example by hand ✍️", outcome: "Bullseye! The owl gifts you a Golden Bamboo badge!", bonusCoins: 30 },
+      { label: "Trace a small example by hand", outcome: "Bullseye! The owl gifts you a Golden Bamboo badge!", bonusCoins: 30 },
       { label: "Guess and submit immediately", outcome: "Oops, WA on test case 2! Still a great climb!", bonusCoins: 5 },
     ],
   },
@@ -53,7 +53,7 @@ const EXPEDITIONS: Expedition[] = [
     rewardSprinkles: 12,
     prompt: "Pando spots a sleepy tortoise by a warm waterfall. How should you spend 2 minutes?",
     choices: [
-      { label: "Take 3 deep breaths & stretch 🌿", outcome: "Pure peace! You feel refreshed and energized.", bonusCoins: 15 },
+      { label: "Take 3 deep breaths & stretch", outcome: "Pure peace! You feel refreshed and energized.", bonusCoins: 15 },
       { label: "Check social media notifications", outcome: "A butterfly bonks your nose—stay mindful!", bonusCoins: 0 },
     ],
   },
@@ -74,7 +74,7 @@ export default function AdventuresPage() {
   const pickChoice = (choice: { label: string; outcome: string; bonusCoins: number }) => {
     if (!activeExp) return;
     const totalCoins = activeExp.rewardCoins + choice.bonusCoins;
-    setResultText(`${choice.outcome} (+${totalCoins} Coins, +${activeExp.rewardSprinkles} 💎, +${activeExp.rewardXp} XP)`);
+    setResultText(`${choice.outcome} (+${totalCoins} Coins, +${activeExp.rewardSprinkles} Sprinkles, +${activeExp.rewardXp} XP)`);
     setMemories((m) => [`${activeExp.name}: ${choice.label}`, ...m]);
     completeAdventure(activeExp.rewardXp, totalCoins, activeExp.rewardSprinkles, activeExp.name);
   };
@@ -98,11 +98,12 @@ export default function AdventuresPage() {
           <Card key={exp.id} className="p-5 flex flex-col justify-between gap-4 bg-gradient-to-b from-[#EAF5E1] to-[#FFFBF5] dark:from-[#232D24] dark:to-[#27242D]">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1 rounded-full bg-[var(--card)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--sage)]">
-                <Compass className="w-3 h-3" /> ⚡ {exp.cost} Energy
+                <Compass className="w-3 h-3" /> <Zap className="w-3 h-3 text-[var(--gold)] fill-[var(--gold)]" /> {exp.cost} Energy
               </div>
               <h2 className="font-display text-lg font-bold">{exp.name}</h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                Rewards: +{exp.rewardXp} XP • +{exp.rewardCoins} Coins • +{exp.rewardSprinkles} 💎
+              <p className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-1">
+                <span>Rewards: +{exp.rewardXp} XP • +{exp.rewardCoins} Coins • +{exp.rewardSprinkles}</span>
+                <Gem className="w-3 h-3 text-[var(--purple)] inline" />
               </p>
             </div>
             <Button
@@ -127,8 +128,9 @@ export default function AdventuresPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {memories.map((mem, i) => (
-              <Card key={i} className="p-4 text-sm font-semibold">
-                🗺️ {mem}
+              <Card key={i} className="p-4 text-sm font-semibold flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[var(--sage)] shrink-0" />
+                <span>{mem}</span>
               </Card>
             ))}
           </div>

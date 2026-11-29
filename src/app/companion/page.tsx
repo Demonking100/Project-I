@@ -5,22 +5,23 @@ import { Card, Tabs, ProgressBar } from "@/components/ui/primitives";
 import { Pando } from "@/components/pando/Pando";
 import { SpeechBubble } from "@/components/pando/SpeechBubble";
 import { useNestStore } from "@/store/useNestStore";
+import { Sparkles, Bath, Heart, Coffee, Utensils, Apple, CircleDot, Music, Feather } from "lucide-react";
 
 const TAB_ITEMS = {
   care: [
-    { label: "Brush Fur", emoji: "🪮", action: "clean" as const, bonus: 15 },
-    { label: "Warm Bath", emoji: "🫧", action: "clean" as const, bonus: 22 },
-    { label: "Cozy Blanket", emoji: "🧣", action: "clean" as const, bonus: 12 },
+    { label: "Brush Fur", icon: <Sparkles className="w-6 h-6 text-[var(--pink)]" />, action: "clean" as const, bonus: 15 },
+    { label: "Warm Bath", icon: <Bath className="w-6 h-6 text-[var(--sky)]" />, action: "clean" as const, bonus: 22 },
+    { label: "Cozy Blanket", icon: <Heart className="w-6 h-6 text-[var(--primary)]" />, action: "clean" as const, bonus: 12 },
   ],
   food: [
-    { label: "Bamboo Matcha", emoji: "🍵", action: "feed" as const, bonus: 15 },
-    { label: "Honey Dumpling", emoji: "🥟", action: "feed" as const, bonus: 25 },
-    { label: "Berry Bowl", emoji: "🍓", action: "feed" as const, bonus: 18 },
+    { label: "Bamboo Matcha", icon: <Coffee className="w-6 h-6 text-[var(--sage)]" />, action: "feed" as const, bonus: 15 },
+    { label: "Honey Dumpling", icon: <Utensils className="w-6 h-6 text-[var(--gold)]" />, action: "feed" as const, bonus: 25 },
+    { label: "Berry Bowl", icon: <Apple className="w-6 h-6 text-[var(--primary)]" />, action: "feed" as const, bonus: 18 },
   ],
   play: [
-    { label: "Toss Ball", emoji: "⚽", action: "play" as const, bonus: 15 },
-    { label: "Dance Party", emoji: "🪩", action: "play" as const, bonus: 22 },
-    { label: "Feather Tickle", emoji: "🪶", action: "play" as const, bonus: 12 },
+    { label: "Toss Ball", icon: <CircleDot className="w-6 h-6 text-[var(--primary)]" />, action: "play" as const, bonus: 15 },
+    { label: "Dance Party", icon: <Music className="w-6 h-6 text-[var(--purple)]" />, action: "play" as const, bonus: 22 },
+    { label: "Feather Tickle", icon: <Feather className="w-6 h-6 text-[var(--sky)]" />, action: "play" as const, bonus: 12 },
   ],
 };
 
@@ -77,7 +78,7 @@ export default function CompanionPage() {
             onClick={() => careAction(act.action, act.label, act.bonus)}
             className="p-4 flex flex-col items-center gap-1.5"
           >
-            <span className="text-3xl">{act.emoji}</span>
+            <span className="p-2 rounded-2xl bg-[var(--bg-soft)]">{act.icon}</span>
             <span className="font-display font-bold text-sm">{act.label}</span>
             <span className="text-[10px] font-bold text-[var(--sage)]">+{act.bonus}% • +6 XP</span>
           </Card>

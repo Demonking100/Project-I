@@ -33,13 +33,14 @@ export function Pando({
   interactive = true,
 }: PandoProps) {
   const [blink, setBlink] = useState(false);
+  const [boops, setBoops] = useState(0);
   const [booped, setBooped] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => {
       setBlink(true);
-      setTimeout(() => setBlink(false), 120);
-    }, 2800);
+      setTimeout(() => setBlink(false), 110);
+    }, 2600);
     return () => clearInterval(id);
   }, []);
 
@@ -55,89 +56,98 @@ export function Pando({
 
   const handleBoop = () => {
     if (!interactive) return;
+    setBoops((b) => b + 1);
     setBooped(true);
     playChime("pop");
-    setTimeout(() => setBooped(false), 750);
+    setTimeout(() => setBooped(false), 650);
   };
 
-  const bodyAnim = isCelebrate
-    ? { y: [0, -10, 0], rotate: [0, -3, 3, 0], scale: [1, 1.03, 1] }
-    : isBreathing
-      ? { scale: [1, 1.06, 1] }
-      : isThinking
-        ? { rotate: [0, -4, 0], y: [0, -2, 0] }
-        : { y: [0, -3.5, 0] };
+  const spinCombo = booped && boops % 3 === 0;
 
-  const bodyTransition = isCelebrate
-    ? { duration: 0.65, repeat: Infinity, ease: "easeInOut" as const }
-    : isBreathing
-      ? { duration: 3.2, repeat: Infinity, ease: "easeInOut" as const }
-      : { duration: 1.5, repeat: Infinity, ease: "easeInOut" as const };
+  const bodyAnim = spinCombo
+    ? { rotate: [0, 360], scale: [1, 1.12, 1] }
+    : isCelebrate
+      ? { y: [0, -9, 0], rotate: [0, -3, 3, 0], scale: [1, 1.03, 1] }
+      : isBreathing
+        ? { scale: [1, 1.07, 1] }
+        : isThinking
+          ? { rotate: [0, -5, 0], y: [0, -2, 0] }
+          : { y: [0, -3, 0] };
+
+  const bodyTransition = spinCombo
+    ? { duration: 0.45, ease: "easeOut" as const }
+    : isCelebrate
+      ? { duration: 0.55, repeat: Infinity, ease: "easeInOut" as const }
+      : isBreathing
+        ? { duration: 3, repeat: Infinity, ease: "easeInOut" as const }
+        : { duration: 1.35, repeat: Infinity, ease: "easeInOut" as const };
 
   return (
     <motion.div
       onClick={handleBoop}
       whileHover={interactive ? { scale: 1.04 } : undefined}
-      whileTap={interactive ? { scale: 0.93, rotate: -2 } : undefined}
-      transition={{ type: "spring", stiffness: 500, damping: 22 }}
+      whileTap={interactive ? { scale: 0.92 } : undefined}
+      transition={{ type: "spring", stiffness: 550, damping: 24 }}
       className={`relative inline-flex items-center justify-center select-none ${
         interactive ? "cursor-pointer" : ""
       } ${className}`}
       style={{ width: size, height: size }}
-      aria-label={`Pando the panda (${state})`}
+      aria-label={`Pando companion (${state})`}
     >
-      {/* Warm Cozy Glow */}
       <div
-        className="absolute inset-3 rounded-full blur-xl opacity-55 pointer-events-none"
+        className="absolute inset-3 rounded-full blur-xl opacity-50 pointer-events-none"
         style={{
           background:
             "radial-gradient(circle, rgba(168,198,134,0.55) 0%, rgba(255,184,198,0.22) 60%, transparent 80%)",
         }}
       />
 
-      {/* Boop Heart Burst */}
+      {/* Vector Heart Burst on Boop */}
       <AnimatePresence>
         {booped && (
-          <motion.span
-            initial={{ opacity: 0, y: 6, scale: 0.5 }}
-            animate={{ opacity: 1, y: -22, scale: 1.25 }}
+          <motion.svg
+            viewBox="0 0 24 24"
+            initial={{ opacity: 0, y: 6, scale: 0.4 }}
+            animate={{ opacity: 1, y: -22, scale: 1.2 }}
             exit={{ opacity: 0, y: -34 }}
-            transition={{ duration: 0.45 }}
-            className="absolute -top-2 z-20 text-lg pointer-events-none"
+            transition={{ duration: 0.35 }}
+            className="w-6 h-6 absolute -top-2 z-20 pointer-events-none fill-[#FF6B4A]"
           >
-            💖
-          </motion.span>
+            <path d="M12 21s-7-4.5-9.5-8.5C.5 9.2 2.4 5 6.3 5c2.1 0 3.9 1.1 5.7 3 1.8-1.9 3.6-3 5.7-3 3.9 0 5.8 4.2 3.8 7.5C19 16.5 12 21 12 21z" />
+          </motion.svg>
         )}
       </AnimatePresence>
 
-      {/* Sleeping Zzz */}
+      {/* Sleeping zZz */}
       {isSleeping && (
         <motion.span
           className="absolute -top-1 right-4 font-display font-bold text-[var(--purple)] text-sm pointer-events-none"
           animate={{ y: [0, -14], opacity: [0, 1, 0] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
+          transition={{ duration: 1.4, repeat: Infinity }}
         >
           zZz
         </motion.span>
       )}
 
-      {/* Celebrate Sparkles */}
+      {/* Vector Sparkles */}
       {(state === "celebrate" || booped) && (
         <>
-          <motion.span
-            className="absolute top-1 left-2 text-base pointer-events-none"
-            animate={{ y: [0, -7, 0], scale: [0.85, 1.25, 0.85] }}
-            transition={{ duration: 0.7, repeat: Infinity }}
+          <motion.svg
+            viewBox="0 0 24 24"
+            className="w-4 h-4 absolute top-1 left-2 pointer-events-none fill-[#F6B73C]"
+            animate={{ y: [0, -7, 0], scale: [0.8, 1.25, 0.8] }}
+            transition={{ duration: 0.6, repeat: Infinity }}
           >
-            ✨
-          </motion.span>
-          <motion.span
-            className="absolute top-1 right-2 text-base pointer-events-none"
-            animate={{ y: [0, -9, 0], scale: [1, 1.3, 1] }}
-            transition={{ duration: 0.8, repeat: Infinity, delay: 0.2 }}
+            <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
+          </motion.svg>
+          <motion.svg
+            viewBox="0 0 24 24"
+            className="w-4 h-4 absolute top-1 right-2 pointer-events-none fill-[#8B6CF0]"
+            animate={{ y: [0, -8, 0], scale: [1, 1.3, 1] }}
+            transition={{ duration: 0.7, repeat: Infinity, delay: 0.15 }}
           >
-            🌟
-          </motion.span>
+            <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
+          </motion.svg>
         </>
       )}
 
@@ -163,17 +173,11 @@ export function Pando({
           </radialGradient>
         </defs>
 
-        {/* Ground Shadow */}
         <ellipse cx="110" cy="199" rx="50" ry="9" fill="rgba(75,58,36,0.14)" />
 
-        {/* Ears */}
         <motion.g
-          animate={
-            isCelebrate
-              ? { rotate: [-5, 5, -5] }
-              : { rotate: [-1.5, 1.5, -1.5] }
-          }
-          transition={{ duration: 0.7, repeat: Infinity }}
+          animate={isCelebrate ? { rotate: [-5, 5, -5] } : { rotate: [-1.5, 1.5, -1.5] }}
+          transition={{ duration: 0.6, repeat: Infinity }}
           style={{ originX: "110px", originY: "74px" }}
         >
           <circle cx="62" cy="54" r="19" fill="#2A2833" />
@@ -182,7 +186,6 @@ export function Pando({
           <circle cx="158" cy="54" r="10" fill="#464352" />
         </motion.g>
 
-        {/* Explorer Hat */}
         {hasExplorerHat && (
           <g>
             <ellipse cx="110" cy="49" rx="48" ry="11" fill="#8D7A52" />
@@ -192,7 +195,6 @@ export function Pando({
           </g>
         )}
 
-        {/* Body / Hoodie */}
         <path
           d="M58 134 C58 112, 162 112, 162 134 L168 175 C168 188, 150 194, 110 194 C70 194, 52 188, 52 175 Z"
           fill="url(#hoodieGrad)"
@@ -200,41 +202,20 @@ export function Pando({
           strokeWidth="2"
         />
 
-        {/* Hoodie Collar & Rim */}
-        <path
-          d="M72 126 Q110 142 148 126"
-          fill="none"
-          stroke={pal.dark}
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
+        <path d="M72 126 Q110 142 148 126" fill="none" stroke={pal.dark} strokeWidth="4" strokeLinecap="round" />
+        <path d="M82 156 L138 156 L143 179 C143 184, 77 184, 77 179 Z" fill={pal.dark} opacity="0.45" />
+        <path d="M84 158 L136 158" stroke={pal.trim} strokeWidth="1.5" strokeDasharray="3 3" />
 
-        {/* Kangaroo Pocket */}
-        <path
-          d="M82 156 L138 156 L143 179 C143 184, 77 184, 77 179 Z"
-          fill={pal.dark}
-          opacity="0.45"
-        />
-        <path
-          d="M84 158 L136 158"
-          stroke={pal.trim}
-          strokeWidth="1.5"
-          strokeDasharray="3 3"
-        />
-
-        {/* Hoodie Drawstrings */}
         <line x1="97" y1="130" x2="95" y2="148" stroke={pal.trim} strokeWidth="3.5" strokeLinecap="round" />
         <line x1="123" y1="130" x2="125" y2="148" stroke={pal.trim} strokeWidth="3.5" strokeLinecap="round" />
         <circle cx="95" cy="149" r="3" fill={pal.trim} />
         <circle cx="125" cy="149" r="3" fill={pal.trim} />
 
-        {/* Feet + Cute Paw Pads */}
         <ellipse cx="83" cy="190" rx="16" ry="10" fill="#2A2833" />
         <ellipse cx="137" cy="190" rx="16" ry="10" fill="#2A2833" />
         <ellipse cx="83" cy="191" rx="8" ry="4.5" fill="#FFB8C6" opacity="0.7" />
         <ellipse cx="137" cy="191" rx="8" ry="4.5" fill="#FFB8C6" opacity="0.7" />
 
-        {/* Arms */}
         <motion.ellipse
           cx="55"
           cy="149"
@@ -242,12 +223,8 @@ export function Pando({
           ry="22"
           transform="rotate(22 55 149)"
           fill={pal.dark}
-          animate={
-            isCelebrate
-              ? { rotate: [-20, -48, -20] }
-              : { rotate: [22, 14, 22] }
-          }
-          transition={{ duration: 0.65, repeat: Infinity }}
+          animate={isCelebrate ? { rotate: [-20, -48, -20] } : { rotate: [22, 14, 22] }}
+          transition={{ duration: 0.55, repeat: Infinity }}
         />
         <motion.ellipse
           cx="165"
@@ -256,30 +233,15 @@ export function Pando({
           ry="22"
           transform="rotate(-22 165 149)"
           fill={pal.dark}
-          animate={
-            isCelebrate
-              ? { rotate: [20, 48, 20] }
-              : { rotate: [-22, -14, -22] }
-          }
-          transition={{ duration: 0.65, repeat: Infinity }}
+          animate={isCelebrate ? { rotate: [20, 48, 20] } : { rotate: [-22, -14, -22] }}
+          transition={{ duration: 0.55, repeat: Infinity }}
         />
 
-        {/* Head */}
-        <ellipse
-          cx="110"
-          cy="90"
-          rx="52"
-          ry="45"
-          fill="url(#pandoFace)"
-          stroke="#E5DDD0"
-          strokeWidth="2.5"
-        />
+        <ellipse cx="110" cy="90" rx="52" ry="45" fill="url(#pandoFace)" stroke="#E5DDD0" strokeWidth="2.5" />
 
-        {/* Eye Patches */}
         <ellipse cx="86" cy="88" rx="15" ry="18.5" transform="rotate(-14 86 88)" fill="#2A2833" />
         <ellipse cx="134" cy="88" rx="15" ry="18.5" transform="rotate(14 134 88)" fill="#2A2833" />
 
-        {/* Eyebrows for expression */}
         {isThinking && (
           <>
             <path d="M74 66 Q86 62 96 68" stroke="#2A2833" strokeWidth="2.5" fill="none" strokeLinecap="round" />
@@ -287,7 +249,6 @@ export function Pando({
           </>
         )}
 
-        {/* Eyes */}
         {isSleeping || blink ? (
           <>
             <path d="M78 88 Q86 94 94 88" stroke="#FFFDF9" strokeWidth="3.2" fill="none" strokeLinecap="round" />
@@ -304,11 +265,9 @@ export function Pando({
           </>
         )}
 
-        {/* Rosy Cheeks */}
         <ellipse cx="69" cy="103" rx="10" ry="6" fill="url(#cheekBlush)" />
         <ellipse cx="151" cy="103" rx="10" ry="6" fill="url(#cheekBlush)" />
 
-        {/* Nose & Mouth */}
         <ellipse cx="110" cy="99" rx="7" ry="4.5" fill="#2A2833" />
         <ellipse cx="108" cy="97.8" rx="2" ry="1" fill="#5D596B" />
         {isSad ? (
@@ -318,13 +277,10 @@ export function Pando({
         ) : (
           <>
             <path d="M101 107 Q105.5 113 110 108 Q114.5 113 119 107" stroke="#2A2833" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-            {isCelebrate && (
-              <path d="M106 110 Q110 117 114 110 Z" fill="#FF8DA1" />
-            )}
+            {isCelebrate && <path d="M106 110 Q110 117 114 110 Z" fill="#FF8DA1" />}
           </>
         )}
 
-        {/* Studying Book */}
         {isStudying && (
           <g transform="translate(75, 142)">
             <rect x="0" y="0" width="35" height="26" rx="4" fill="#FFFDF9" stroke="#7FA65A" strokeWidth="2.5" />
@@ -335,7 +291,6 @@ export function Pando({
           </g>
         )}
 
-        {/* Eating Bamboo */}
         {isEating && (
           <g transform="translate(134, 114) rotate(24)">
             <rect x="0" y="0" width="9" height="40" rx="4" fill="#7FA65A" />
@@ -344,7 +299,6 @@ export function Pando({
           </g>
         )}
 
-        {/* Thinking Magnifier */}
         {isThinking && (
           <g transform="translate(148, 124)">
             <circle cx="14" cy="14" r="12" fill="rgba(159,211,242,0.55)" stroke="#8B6CF0" strokeWidth="3.2" />

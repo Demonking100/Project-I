@@ -1,11 +1,31 @@
 "use client";
 
-export type LLMProvider = "openai" | "anthropic" | "google" | "openrouter";
+export type LLMProvider = "openai" | "anthropic" | "google" | "openrouter" | "groq";
 
 export interface SavedKeyConfig {
   provider: LLMProvider;
   model: string;
   apiKey: string;
+}
+
+export function detectProviderFromKey(rawKey: string): {
+  provider: LLMProvider;
+  model: string;
+} {
+  const k = rawKey.trim();
+  if (k.startsWith("sk-ant-")) {
+    return { provider: "anthropic", model: "claude-3-5-haiku-latest" };
+  }
+  if (k.startsWith("AIza")) {
+    return { provider: "google", model: "gemini-2.5-flash" };
+  }
+  if (k.startsWith("sk-or-")) {
+    return { provider: "openrouter", model: "openai/gpt-4o-mini" };
+  }
+  if (k.startsWith("gsk_")) {
+    return { provider: "groq", model: "llama-3.1-8b-instant" };
+  }
+  return { provider: "openai", model: "gpt-4o-mini" };
 }
 
 const DB_NAME = "nest-vault";

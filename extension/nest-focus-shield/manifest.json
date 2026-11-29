@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Nest Focus Shield",
+  "version": "1.0.0",
+  "description": "Blocks distracting websites and YouTube Shorts during Nest study sessions.",
+  "permissions": ["declarativeNetRequest", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Nest Focus Shield"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["blocked.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

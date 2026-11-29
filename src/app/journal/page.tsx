@@ -4,15 +4,15 @@ import React, { useState } from "react";
 import { Card, Button } from "@/components/ui/primitives";
 import { Pando } from "@/components/pando/Pando";
 import { useNestStore, JournalEntry } from "@/store/useNestStore";
-import { Mic, Image as ImageIcon, Tag, Plus } from "lucide-react";
+import { Mic, Image as ImageIcon, Tag, Plus, Laugh, Smile, Meh, Frown, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const MOODS: { label: JournalEntry["mood"]; emoji: string }[] = [
-  { label: "Amazing", emoji: "😄" },
-  { label: "Good", emoji: "🙂" },
-  { label: "Okay", emoji: "😐" },
-  { label: "Meh", emoji: "😔" },
-  { label: "Struggling", emoji: "😣" },
+const MOODS: { label: JournalEntry["mood"]; icon: React.ReactNode }[] = [
+  { label: "Amazing", icon: <Laugh className="w-6 h-6 text-[var(--gold)]" /> },
+  { label: "Good", icon: <Smile className="w-6 h-6 text-[var(--sage)]" /> },
+  { label: "Okay", icon: <Meh className="w-6 h-6 text-[var(--sky)]" /> },
+  { label: "Meh", icon: <Frown className="w-6 h-6 text-[var(--purple)]" /> },
+  { label: "Struggling", icon: <AlertCircle className="w-6 h-6 text-[var(--primary)]" /> },
 ];
 
 const WEEK_STRIP = [
@@ -122,7 +122,7 @@ export default function JournalPage() {
                       : "border-[var(--card-border)] bg-[var(--bg-soft)]"
                   )}
                 >
-                  <span className="text-2xl">{m.emoji}</span>
+                  <span>{m.icon}</span>
                   <span className="text-[11px] font-bold">{m.label}</span>
                 </button>
               ))}

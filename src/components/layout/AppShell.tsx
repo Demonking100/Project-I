@@ -23,6 +23,8 @@ import {
   Sparkles,
   Library,
   GraduationCap,
+  Gem,
+  Leaf,
 } from "lucide-react";
 import { cn, xpForLevel } from "@/lib/utils";
 import { useNestStore } from "@/store/useNestStore";
@@ -76,11 +78,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen nest-blob-bg flex">
-      {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-[228px] shrink-0 border-r border-[var(--card-border)] bg-[var(--card)]/85 backdrop-blur-md px-3.5 py-5 sticky top-0 h-screen">
         <Link href="/home" className="px-2.5 mb-5 flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--sage-soft)] flex items-center justify-center text-lg">
-            🐼
+          <div className="w-9 h-9 rounded-2xl bg-[var(--sage-soft)] flex items-center justify-center text-[var(--sage)]">
+            <Leaf className="w-5 h-5" />
           </div>
           <div>
             <div className="font-display font-bold text-xl leading-none">Nest.</div>
@@ -112,14 +113,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* User Mini-Card */}
         <Link
           href="/pet"
           className="mt-3 rounded-2xl bg-[var(--bg-soft)] border border-[var(--card-border)] p-3 hover:opacity-95 transition"
         >
           <div className="flex items-center gap-2.5 mb-2">
-            <div className="w-8 h-8 rounded-full bg-[var(--sage-soft)] flex items-center justify-center text-sm">
-              🐼
+            <div className="w-8 h-8 rounded-full bg-[var(--sage-soft)] flex items-center justify-center text-[var(--sage)]">
+              <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="font-bold text-xs truncate">{userName}</div>
@@ -129,27 +129,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <ProgressBar value={xp} max={maxXp} color="var(--primary)" height="h-1.5" />
-          <div className="text-[10px] text-[var(--text-muted)] mt-1 flex justify-between">
+          <div className="text-[10px] text-[var(--text-muted)] mt-1 flex justify-between items-center">
             <span>{xp} / {maxXp} XP</span>
-            <span>⚡ {energy}/{maxEnergy}</span>
+            <span className="inline-flex items-center gap-0.5">
+              <Zap className="w-3 h-3 text-[var(--gold)]" /> {energy}/{maxEnergy}
+            </span>
           </div>
         </Link>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-8">
-        {/* Top mobile header */}
         <header className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[var(--card-border)] bg-[var(--card)]/80 backdrop-blur-md sticky top-0 z-30">
           <Link href="/home" className="flex items-center gap-2">
-            <span className="text-xl">🐼</span>
+            <Leaf className="w-5 h-5 text-[var(--sage)]" />
             <span className="font-display font-bold text-lg">Nest.</span>
           </Link>
           <div className="flex items-center gap-2 text-xs font-bold">
-            <Link href="/energy" className="rounded-full bg-[var(--gold-soft)] px-2.5 py-1 text-[var(--text)]">
-              ⚡ {energy}
+            <Link href="/energy" className="rounded-full bg-[var(--gold-soft)] px-2.5 py-1 inline-flex items-center gap-1">
+              <Zap className="w-3.5 h-3.5 text-[var(--gold)]" /> {energy}
             </Link>
-            <Link href="/store" className="rounded-full bg-[var(--purple-soft)] px-2.5 py-1 text-[var(--purple)]">
-              💎 {sprinkles}
+            <Link href="/store" className="rounded-full bg-[var(--purple-soft)] px-2.5 py-1 text-[var(--purple)] inline-flex items-center gap-1">
+              <Gem className="w-3.5 h-3.5" /> {sprinkles}
             </Link>
             <Link href="/settings" className="rounded-full bg-black/5 dark:bg-white/10 p-1.5">
               <Settings className="w-4 h-4" />
@@ -160,16 +160,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.14, ease: "easeOut" }}
+            transition={{ duration: 0.1, ease: "easeOut" }}
           >
             {children}
           </motion.div>
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
       <nav
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--card)]/95 backdrop-blur-md border-t border-[var(--card-border)] flex justify-around py-2 px-2"
         aria-label="Mobile navigation"

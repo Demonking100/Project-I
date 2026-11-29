@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Card, Button, Chip } from "@/components/ui/primitives";
 import { useNestStore } from "@/store/useNestStore";
-import { Shield, Plus, X, Youtube, Download, MonitorPlay } from "lucide-react";
+import { Shield, Plus, X, Youtube, Download, MonitorPlay, Ban, Puzzle } from "lucide-react";
 
 function extractYoutubeId(url: string): string | null {
   const m = url.match(
@@ -93,9 +93,19 @@ Write-Host "Focus Shield deactivated. Welcome back!" -ForegroundColor Yellow
         </div>
 
         <p className="text-xs text-[var(--text-muted)]">
-          Block fun websites while studying. Use <strong>Windows Blocker (.ps1)</strong> to
-          enforce blocks across all browsers on your PC during a focus sprint.
+          Block distracting websites across your browser or PC during study sessions.
         </p>
+
+        {/* Browser Extension Info */}
+        <div className="rounded-2xl bg-[var(--purple-soft)]/50 border border-[var(--purple)]/20 p-3 text-xs space-y-1">
+          <div className="font-bold flex items-center gap-1.5 text-[var(--purple)]">
+            <Puzzle className="w-4 h-4" /> Chrome / Edge Extension Included
+          </div>
+          <p className="text-[var(--text-muted)]">
+            Open <code className="font-mono">chrome://extensions</code>, enable Developer Mode, and click{" "}
+            <strong>Load unpacked</strong> on <code className="font-mono">extension/nest-focus-shield</code> to block these sites &amp; YouTube Shorts browser-wide.
+          </p>
+        </div>
 
         {/* YouTube Study-Only Toggle */}
         <div className="flex items-center justify-between rounded-2xl bg-[var(--bg-soft)] p-3 border border-[var(--card-border)]">
@@ -142,7 +152,8 @@ Write-Host "Focus Shield deactivated. Welcome back!" -ForegroundColor Yellow
         <div className="flex flex-wrap gap-1.5">
           {blockedSites.map((site) => (
             <Chip key={site} className="pr-2">
-              <span>🚫 {site}</span>
+              <Ban className="w-3 h-3 text-[var(--primary)]" />
+              <span>{site}</span>
               <button
                 type="button"
                 aria-label={`Remove ${site}`}

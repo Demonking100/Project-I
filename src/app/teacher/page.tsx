@@ -9,7 +9,12 @@ import "katex/dist/katex.min.css";
 import { Card, Button, Chip, Modal } from "@/components/ui/primitives";
 import { Pando } from "@/components/pando/Pando";
 import { useNestStore } from "@/store/useNestStore";
-import { loadEncryptedKeyConfig, SavedKeyConfig } from "@/lib/cryptoKeys";
+import {
+  loadEncryptedKeyConfig,
+  saveEncryptedKeyConfig,
+  detectProviderFromKey,
+  SavedKeyConfig,
+} from "@/lib/cryptoKeys";
 import { retrieveTopChunks } from "@/lib/rag";
 import {
   Upload,
@@ -21,6 +26,10 @@ import {
   CheckSquare,
   Square,
   FileText,
+  Zap,
+  Check,
+  Cpu,
+  Languages,
 } from "lucide-react";
 
 interface ChatMsg {
@@ -34,6 +43,14 @@ Binary search works on sorted arrays by repeatedly dividing the search interval 
 Chapter 2: Dynamic Programming (DP).
 Dynamic Programming solves complex problems by breaking them into overlapping subproblems and storing results (memoization or tabulation) so each subproblem is solved only once. Classic examples include Fibonacci, 0/1 Knapsack, and Longest Common Subsequence.`;
 
+const PROVIDER_LABELS: Record<string, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  google: "Google Gemini",
+  openrouter: "OpenRouter",
+  groq: "Groq",
+};
+
 export default function TeacherPage() {
   const {
     teacherDocs,
@@ -46,13 +63,15 @@ export default function TeacherPage() {
   } = useNestStore();
 
   const [keyConfig, setKeyConfig] = useState<SavedKeyConfig | null>(null);
+  const [keyModal, setKeyModal] = useState(false);
+  const [rawKeyInput, setRawKeyInput] = useState("");
   const [level, setLevel] = useState<"ELI5" | "Normal" | "Advanced">("Normal");
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: "welcome",
       role: "assistant",
       content:
-        "Hi! I'm Pando, your AI Teacher. Upload a **PDF / TXT / MD** file, paste notes, or click **Load Sample DSA Notes** on the left to start!",
+        "Hi! I'm Pando, your AI Teacher. Upload a **PDF / TXT / MD** file, paste notes, or click **Sample DSA** on the left. Ask me in **any language** (English, Hindi, Hinglish, etc.)!",
     },
   ]);
   const [input, setInput] = useState("");
@@ -71,8 +90,24 @@ export default function TeacherPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    loadEncryptedKeyConfig().then(setKeyConfig);
+    loadEncryptedKeyConfig().then((cfg) => {
+      setKeyConfig(cfg);
+      if (cfg?.apiKey) setRawKeyInput(cfg.apiKey);
+    });
   }, []);
+
+  const detectedPreview =
+    rawKeyInput.trim().length > 8 ? detectProviderFromKey(rawKeyInput) : null;
+
+  const handleQuickSaveKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rawKeyInput.trim()) return;
+    const { provider, model } = detectProviderFromKey(rawKeyInput);
+    const cfg: SavedKeyConfig = { provider, model, apiKey: rawKeyInput.trim() };
+    await saveEncryptedKeyConfig(cfg);
+    setKeyConfig(cfg);
+    setKeyModal(false);
+  };
 
   const selectedDocs = teacherDocs.filter((d) => d.selected);
   const allSelectedChunks = selectedDocs.flatMap((d) =>
@@ -157,7 +192,7 @@ export default function TeacherPage() {
     setErrorMsg(null);
 
     if (allSelectedChunks.length === 0) {
-      setErrorMsg("Select or upload at least one PDF/Note in the Library panel first.");
+      setErrorMsg("Select or upload at least one PDF/Note in the Study Library panel first.");
       return;
     }
 
@@ -166,12 +201,12 @@ export default function TeacherPage() {
     const assistantId = `a-${Date.now()}`;
     setInput("");
 
-    // Built-in Smart Book Search Fallback if user hasn't configured an API Key yet
+    // Direct RAG Search Fallback if user hasn't configured an API Key yet
     if (!keyConfig?.apiKey) {
       const hits = retrieveTopChunks(promptText, allSelectedChunks, 3);
       const reply =
         hits.length > 0
-          ? `*(No API key set — showing direct RAG matches from your notes. Add a key in **Settings** for full AI explanations & quizzes!)*\n\n` +
+          ? `*(No API key set — showing direct RAG matches from your notes. Click **Add API Key** above for full AI explanations & quizzes in any language!)*\n\n` +
             hits
               .map(
                 (h) =>
@@ -183,6 +218,9 @@ export default function TeacherPage() {
       return;
     }
 
+    // Auto-detect provider from key on send in case key was pasted directly
+    const auto = detectProviderFromKey(keyConfig.apiKey);
+
     setMessages([...nextMessages, { id: assistantId, role: "assistant", content: "" }]);
     setStreaming(true);
 
@@ -191,8 +229,8 @@ export default function TeacherPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-nest-provider": keyConfig.provider,
-          "x-nest-model": keyConfig.model,
+          "x-nest-provider": keyConfig.provider || auto.provider,
+          "x-nest-model": keyConfig.model || auto.model,
           "x-nest-api-key": keyConfig.apiKey,
         },
         body: JSON.stringify({
@@ -265,24 +303,33 @@ export default function TeacherPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold">AI Teacher</h1>
-          <p className="text-sm text-[var(--text-muted)]">
-            Learn step-by-step from your own PDFs & notes with page citations.
+          <p className="text-sm text-[var(--text-muted)] flex items-center gap-1.5">
+            <Languages className="w-3.5 h-3.5 text-[var(--purple)]" />
+            Compressed RAG (~70% fewer tokens) • Replies in any language you write
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(["ELI5", "Normal", "Advanced"] as const).map((lvl) => (
             <Chip key={lvl} active={level === lvl} onClick={() => setLevel(lvl)}>
               {lvl}
             </Chip>
           ))}
-          <Link
-            href="/settings"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-3.5 py-1.5 text-xs font-bold"
+          <button
+            type="button"
+            onClick={() => setKeyModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-3.5 py-1.5 text-xs font-bold cursor-pointer hover:opacity-90"
           >
             <KeyRound className="w-3.5 h-3.5" />
-            {keyConfig?.apiKey ? `${keyConfig.provider} ✓` : "Add API Key"}
-          </Link>
+            {keyConfig?.apiKey ? (
+              <span className="inline-flex items-center gap-1">
+                {PROVIDER_LABELS[keyConfig.provider] ?? keyConfig.provider}
+                <Check className="w-3 h-3" />
+              </span>
+            ) : (
+              "Add API Key"
+            )}
+          </button>
         </div>
       </div>
 
@@ -326,7 +373,7 @@ export default function TeacherPage() {
               <FileText className="w-3.5 h-3.5" /> Paste Notes
             </Button>
             <Button variant="soft" onClick={loadSampleNotes} className="flex-1 text-xs py-1.5 px-2">
-              ⚡ Sample DSA
+              <Zap className="w-3.5 h-3.5 text-[var(--gold)]" /> Sample DSA
             </Button>
           </div>
 
@@ -412,9 +459,9 @@ export default function TeacherPage() {
                           key={cit}
                           type="button"
                           onClick={() => openCitation(cit)}
-                          className="rounded-full bg-[var(--purple-soft)] text-[var(--purple)] px-2.5 py-0.5 text-[11px] font-bold hover:opacity-85 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-full bg-[var(--purple-soft)] text-[var(--purple)] px-2.5 py-0.5 text-[11px] font-bold hover:opacity-85 cursor-pointer"
                         >
-                          📖 {cit}
+                          <BookOpen className="w-3 h-3" /> {cit}
                         </button>
                       ))}
                     </div>
@@ -440,7 +487,7 @@ export default function TeacherPage() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Pando a question about your book or notes..."
+              placeholder="Ask Pando in any language about your book or notes..."
               className="flex-1 rounded-full bg-[var(--bg-soft)] border border-[var(--card-border)] px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--primary)]"
             />
             <Button type="submit" disabled={streaming}>
@@ -449,6 +496,32 @@ export default function TeacherPage() {
           </form>
         </Card>
       </div>
+
+      <Modal open={keyModal} onClose={() => setKeyModal(false)} title="Paste Any AI API Key">
+        <form onSubmit={handleQuickSaveKey} className="space-y-3">
+          <p className="text-xs text-[var(--text-muted)]">
+            Paste any OpenAI (`sk-...`), Gemini (`AIza...`), Groq (`gsk_...`), Anthropic (`sk-ant-...`),
+            or OpenRouter (`sk-or-...`) key. Provider and optimal model are auto-detected. Stored encrypted on-device.
+          </p>
+          <input
+            type="password"
+            value={rawKeyInput}
+            onChange={(e) => setRawKeyInput(e.target.value)}
+            placeholder="Paste API key here..."
+            className="w-full rounded-2xl bg-[var(--bg-soft)] border border-[var(--card-border)] px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--purple)]"
+            required
+          />
+          {detectedPreview && (
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--sage)]">
+              <Cpu className="w-3.5 h-3.5" />
+              Auto-detected: {PROVIDER_LABELS[detectedPreview.provider]} ({detectedPreview.model})
+            </div>
+          )}
+          <Button type="submit" className="w-full">
+            Save & Use Key
+          </Button>
+        </form>
+      </Modal>
 
       <Modal open={pasteModal} onClose={() => setPasteModal(false)} title="Paste Study Notes">
         <form onSubmit={handlePasteNotes} className="space-y-3">

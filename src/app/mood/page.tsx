@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Card, Tabs } from "@/components/ui/primitives";
 import { useNestStore } from "@/store/useNestStore";
+import { Laugh, Smile } from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -67,8 +68,8 @@ export default function MoodPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--gold-soft)] flex items-center justify-center text-2xl">
-            😄
+          <div className="w-12 h-12 rounded-2xl bg-[var(--gold-soft)] flex items-center justify-center">
+            <Laugh className="w-6 h-6 text-[var(--gold)]" />
           </div>
           <div>
             <div className="text-xs font-bold text-[var(--text-muted)]">Top Emotion</div>
@@ -78,8 +79,8 @@ export default function MoodPage() {
         </Card>
 
         <Card className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--sage-soft)] flex items-center justify-center text-2xl">
-            🙂
+          <div className="w-12 h-12 rounded-2xl bg-[var(--sage-soft)] flex items-center justify-center">
+            <Smile className="w-6 h-6 text-[var(--sage)]" />
           </div>
           <div>
             <div className="text-xs font-bold text-[var(--text-muted)]">Average Mood</div>

@@ -163,7 +163,14 @@ interface NestState {
   equipRoom: (id: string) => void;
   setPreviewOutfit: (id: string | null) => void;
   toggleJourneyStep: (journeyId: string, day: number) => void;
+  addJourney: (title: string, description: string, steps: { title: string; prompt: string }[]) => void;
+  addJourneyStep: (journeyId: string, title: string, prompt: string) => void;
+  deleteJourney: (journeyId: string) => void;
   incrementAreaDay: (areaId: string) => void;
+  decrementAreaDay: (areaId: string) => void;
+  addArea: (title: string, goalDays: number, color: AreaItem["color"]) => void;
+  deleteArea: (areaId: string) => void;
+  importState: (json: string) => boolean;
   addJournalEntry: (entry: Omit<JournalEntry, "id">) => void;
   logMoodToday: (score: number, label: string) => void;
   toggleLikePost: (id: string) => void;
@@ -535,6 +542,46 @@ export const useNestStore = create<NestState>()(
         if (justCompleted) get().awardXp(10, "Journey Step Complete");
       },
 
+      addJourney: (title, description, steps) =>
+        set((s) => ({
+          journeys: [
+            {
+              id: `j-${Date.now()}`,
+              title,
+              description,
+              color: "purple",
+              pandoPose: "studying",
+              steps: steps.map((st, idx) => ({
+                day: idx + 1,
+                title: st.title,
+                prompt: st.prompt,
+                done: false,
+              })),
+            },
+            ...s.journeys,
+          ],
+        })),
+
+      addJourneyStep: (journeyId, title, prompt) =>
+        set((s) => ({
+          journeys: s.journeys.map((j) =>
+            j.id === journeyId
+              ? {
+                  ...j,
+                  steps: [
+                    ...j.steps,
+                    { day: j.steps.length + 1, title, prompt, done: false },
+                  ],
+                }
+              : j
+          ),
+        })),
+
+      deleteJourney: (journeyId) =>
+        set((s) => ({
+          journeys: s.journeys.filter((j) => j.id !== journeyId),
+        })),
+
       incrementAreaDay: (areaId) => {
         set((s) => ({
           areas: s.areas.map((a) =>
@@ -544,6 +591,42 @@ export const useNestStore = create<NestState>()(
           ),
         }));
         get().awardXp(8, "Area Goal Check-In");
+      },
+
+      decrementAreaDay: (areaId) =>
+        set((s) => ({
+          areas: s.areas.map((a) =>
+            a.id === areaId ? { ...a, doneDays: Math.max(0, a.doneDays - 1) } : a
+          ),
+        })),
+
+      addArea: (title, goalDays, color) =>
+        set((s) => ({
+          areas: [
+            ...s.areas,
+            {
+              id: `a-${Date.now()}`,
+              title,
+              doneDays: 0,
+              goalDays: Math.max(1, Math.min(7, goalDays)),
+              color,
+              pandoPose: "studying",
+            },
+          ],
+        })),
+
+      deleteArea: (areaId) =>
+        set((s) => ({ areas: s.areas.filter((a) => a.id !== areaId) })),
+
+      importState: (json) => {
+        try {
+          const parsed = JSON.parse(json) as Partial<NestState>;
+          if (!parsed || typeof parsed !== "object") return false;
+          set((s) => ({ ...s, ...parsed, hasOnboarded: true }));
+          return true;
+        } catch {
+          return false;
+        }
       },
 
       addJournalEntry: (entry) => {

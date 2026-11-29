@@ -221,6 +221,25 @@ export default function LibraryPage() {
           </Card>
         ))}
       </div>
+
+      <Card className="p-4 bg-[var(--bg-soft)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+        <span>
+          Searches Open Library, Internet Archive, Project Gutenberg, and Google Books in parallel.
+          For textbooks not listed here, check{" "}
+          <a href="https://openstax.org" target="_blank" rel="noreferrer" className="font-bold text-[var(--primary)] hover:underline">
+            OpenStax
+          </a>
+          ,{" "}
+          <a href="https://ocw.mit.edu" target="_blank" rel="noreferrer" className="font-bold text-[var(--primary)] hover:underline">
+            MIT OCW
+          </a>
+          , or{" "}
+          <a href="https://libretexts.org" target="_blank" rel="noreferrer" className="font-bold text-[var(--primary)] hover:underline">
+            LibreTexts
+          </a>
+          , then drop the PDF into AI Teacher.
+        </span>
+      </Card>
     </div>
   );
 }

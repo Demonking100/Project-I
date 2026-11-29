@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { streamText } from "ai";
 import { z } from "zod";
-import { buildLanguageModel, retrieveTopChunks, TextChunk } from "@/lib/rag";
+import { buildLanguageModel, retrieveTopChunks, compressChunksForPrompt, TextChunk } from "@/lib/rag";
 
 const chatSchema = z.object({
   messages: z.array(
@@ -20,7 +20,7 @@ const chatSchema = z.object({
     })
   ),
   level: z.enum(["ELI5", "Normal", "Advanced"]).default("Normal"),
-  language: z.enum(["English", "Hindi", "Hinglish"]).default("English"),
+  language: z.string().default("English"),
 });
 
 export async function POST(req: NextRequest) {
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   if (!apiKey) {
     return NextResponse.json(
-      { error: "Missing API key. Add your key in Settings → AI Teacher (BYOK)." },
+      { error: "Missing API key. Add your key in Settings — AI Teacher (BYOK)." },
       { status: 400 }
     );
   }
@@ -44,29 +44,22 @@ export async function POST(req: NextRequest) {
   const { messages, chunks, level, language } = parsed.data;
   const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
-  const topChunks: TextChunk[] = retrieveTopChunks(lastUserMsg, chunks, 6);
+  // Retrieve top chunks, then compress to cut tokens by ~70%
+  const topChunks: TextChunk[] = retrieveTopChunks(lastUserMsg, chunks, 5);
+  const { context } = compressChunksForPrompt(lastUserMsg, topChunks, 1800);
 
-  const contextBlock =
-    topChunks.length > 0
-      ? topChunks
-          .map(
-            (c) =>
-              `[${c.docTitle ?? "Book"}, p.${c.pageNumber}]${
-                c.chapter ? ` (${c.chapter})` : ""
-              }\n${c.content}`
-          )
-          .join("\n\n---\n\n")
-      : "No book chunks selected.";
+  const contextBlock = context || "No book chunks selected.";
 
-  const systemPrompt = `You are Pando, a warm, patient, encouraging AI Teacher inside Nest.
-Rules:
-1. Teach like a great teacher: start with simple intuition, then build detail step-by-step using analogies and concrete examples, and end with one quick check-in question for the student.
-2. Explanation level: ${level}.
-3. Reply language: ${language}.
-4. Answer ONLY from the retrieved book context below. If the answer is not in the context, clearly say "This isn't in the selected book(s)."
-5. Always cite page numbers inline using the exact format [Book Title, p.X] so the student can click to inspect the page.
+  const systemPrompt = `You are Pando, a warm, patient, encouraging AI Teacher inside Nest app.
 
-RETRIEVED CONTEXT:
+RULES:
+1. Detect the language the user is writing in and reply in THAT SAME language automatically — do not force English. If they write in Hindi, reply in Hindi. If Hinglish, reply in Hinglish. User's preferred language hint: ${language}.
+2. Explanation depth: ${level} (ELI5 = very simple analogies; Normal = clear step-by-step; Advanced = technical depth).
+3. Teach with intuition first, then build detail, end with one quick check-in question.
+4. Answer ONLY from the retrieved book context. If not found, say "This isn't in the selected book(s) — try uploading the right chapter."
+5. Always cite page numbers inline: [Book Title, p.X]
+
+RETRIEVED CONTEXT (compressed):
 ${contextBlock}`;
 
   try {
@@ -75,6 +68,7 @@ ${contextBlock}`;
       model,
       system: systemPrompt,
       messages,
+      maxTokens: 1024,
     });
 
     return result.toDataStreamResponse();

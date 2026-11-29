@@ -7,7 +7,7 @@ import {
   saveEncryptedKeyConfig,
   loadEncryptedKeyConfig,
   clearEncryptedKeyConfig,
-  LLMProvider,
+  detectProviderFromKey,
 } from "@/lib/cryptoKeys";
 import {
   User,
@@ -23,14 +23,8 @@ import {
   Moon,
   Sun,
   Check,
+  Cpu,
 } from "lucide-react";
-
-const PROVIDER_MODELS: Record<LLMProvider, string[]> = {
-  openai: ["gpt-4o-mini", "gpt-4o"],
-  anthropic: ["claude-3-5-sonnet-latest", "claude-3-5-haiku-latest"],
-  google: ["gemini-2.5-flash", "gemini-2.5-pro"],
-  openrouter: ["openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet"],
-};
 
 const ACCENT_DOTS: Array<{ id: "coral" | "sage" | "purple" | "sky" | "gold"; hex: string }> = [
   { id: "coral", hex: "#FF6B4A" },
@@ -39,6 +33,14 @@ const ACCENT_DOTS: Array<{ id: "coral" | "sage" | "purple" | "sky" | "gold"; hex
   { id: "sky", hex: "#9FD3F2" },
   { id: "gold", hex: "#F6B73C" },
 ];
+
+const PROVIDER_LABELS: Record<string, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic Claude",
+  google: "Google Gemini",
+  openrouter: "OpenRouter",
+  groq: "Groq (Free tier!)",
+};
 
 export default function SettingsPage() {
   const {
@@ -53,25 +55,42 @@ export default function SettingsPage() {
     resetProgress,
   } = useNestStore();
 
-  const [provider, setProvider] = useState<LLMProvider>("openai");
-  const [model, setModel] = useState("gpt-4o-mini");
   const [apiKey, setApiKey] = useState("");
+  const [detectedProvider, setDetectedProvider] = useState<string>("");
+  const [detectedModel, setDetectedModel] = useState<string>("");
   const [savedNotice, setSavedNotice] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     loadEncryptedKeyConfig().then((cfg) => {
       if (cfg) {
-        setProvider(cfg.provider);
-        setModel(cfg.model);
         setApiKey(cfg.apiKey);
+        setDetectedProvider(cfg.provider);
+        setDetectedModel(cfg.model);
       }
     });
   }, []);
 
+  const handleKeyChange = (raw: string) => {
+    setApiKey(raw);
+    if (raw.trim().length > 8) {
+      const { provider, model } = detectProviderFromKey(raw);
+      setDetectedProvider(provider);
+      setDetectedModel(model);
+    } else {
+      setDetectedProvider("");
+      setDetectedModel("");
+    }
+  };
+
   const handleSaveKey = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!apiKey.trim()) return;
-    await saveEncryptedKeyConfig({ provider, model, apiKey: apiKey.trim() });
+    if (!apiKey.trim() || !detectedProvider) return;
+    await saveEncryptedKeyConfig({
+      provider: detectedProvider as Parameters<typeof saveEncryptedKeyConfig>[0]["provider"],
+      model: detectedModel,
+      apiKey: apiKey.trim(),
+    });
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 2500);
   };
@@ -80,12 +99,9 @@ export default function SettingsPage() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold">Settings</h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          Customize your cozy space and AI Teacher keys.
-        </p>
+        <p className="text-sm text-[var(--text-muted)]">Customize your cozy space and AI Teacher keys.</p>
       </div>
 
-      {/* Main Settings List */}
       <Card className="divide-y divide-[var(--card-border)] p-0 overflow-hidden">
         <div className="p-4 flex items-center justify-between">
           <span className="flex items-center gap-3 text-sm font-bold">
@@ -197,86 +213,78 @@ export default function SettingsPage() {
           <span className="flex items-center gap-3 text-sm font-bold">
             <Info className="w-4 h-4 text-[var(--text-muted)]" /> About Nest
           </span>
-          <span className="text-xs text-[var(--text-muted)]">v1.0.0</span>
+          <span className="text-xs text-[var(--text-muted)]">v1.1.0</span>
         </div>
 
         <button
           type="button"
-          onClick={resetProgress}
+          onClick={() => {
+            if (confirmReset) {
+              resetProgress();
+              setConfirmReset(false);
+            } else {
+              setConfirmReset(true);
+              setTimeout(() => setConfirmReset(false), 3000);
+            }
+          }}
           className="w-full p-4 flex items-center justify-between text-[var(--primary)] hover:bg-black/5 cursor-pointer"
         >
           <span className="flex items-center gap-3 text-sm font-bold">
-            <LogOut className="w-4 h-4" /> Reset Progress (Start Fresh)
+            <LogOut className="w-4 h-4" />
+            {confirmReset ? "Are you sure? Tap again to confirm" : "Reset Progress (Start Fresh)"}
           </span>
           <span className="text-xs font-semibold">Level 1</span>
         </button>
       </Card>
 
-      {/* BYOK API Keys Section */}
+      {/* BYOK API Keys — Auto-detect */}
       <Card className="p-6 space-y-4">
         <div className="flex items-center gap-2">
           <KeyRound className="w-5 h-5 text-[var(--purple)]" />
-          <h2 className="font-display text-lg font-bold">AI Teacher — API Keys (BYOK)</h2>
+          <h2 className="font-display text-lg font-bold">AI Teacher — API Key (BYOK)</h2>
         </div>
         <p className="text-xs text-[var(--text-muted)]">
-          Your API key is encrypted client-side (WebCrypto AES-GCM in IndexedDB) and sent
-          per-request via header. Never logged or stored on the server.
+          Paste any API key — provider is auto-detected from the key prefix. Keys are encrypted
+          client-side (WebCrypto AES-GCM in IndexedDB) and never stored on the server.
         </p>
 
-        <form onSubmit={handleSaveKey} className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold mb-1">Provider</label>
-              <select
-                value={provider}
-                onChange={(e) => {
-                  const p = e.target.value as LLMProvider;
-                  setProvider(p);
-                  setModel(PROVIDER_MODELS[p][0]);
-                }}
-                className="w-full rounded-2xl border border-[var(--card-border)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm outline-none"
-              >
-                <option value="openai">OpenAI</option>
-                <option value="anthropic">Anthropic</option>
-                <option value="google">Google Gemini</option>
-                <option value="openrouter">OpenRouter</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Model</label>
-              <select
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="w-full rounded-2xl border border-[var(--card-border)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm outline-none"
-              >
-                {PROVIDER_MODELS[provider].map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="rounded-2xl bg-[var(--bg-soft)] border border-[var(--card-border)] p-3 text-xs space-y-1">
+          <div className="font-bold text-[var(--text-muted)] mb-1">Supported providers:</div>
+          <div className="grid grid-cols-2 gap-1">
+            <span><code className="text-[var(--purple)]">sk-...</code> OpenAI</span>
+            <span><code className="text-[var(--purple)]">sk-ant-...</code> Anthropic</span>
+            <span><code className="text-[var(--purple)]">AIza...</code> Google Gemini</span>
+            <span><code className="text-[var(--purple)]">gsk_...</code> Groq (fast + free tier)</span>
+            <span><code className="text-[var(--purple)]">sk-or-...</code> OpenRouter</span>
           </div>
+        </div>
 
+        <form onSubmit={handleSaveKey} className="space-y-3">
           <div>
             <label className="block text-xs font-bold mb-1">API Key</label>
             <input
               type="password"
               value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="sk-... or AIza..."
+              onChange={(e) => handleKeyChange(e.target.value)}
+              placeholder="Paste any API key — auto-detected!"
               className="w-full rounded-2xl border border-[var(--card-border)] bg-[var(--bg-soft)] px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--purple)]"
             />
+            {detectedProvider && (
+              <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--sage)]">
+                <Cpu className="w-3 h-3" />
+                Detected: {PROVIDER_LABELS[detectedProvider] ?? detectedProvider} — {detectedModel}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-3">
-            <Button type="submit">
+            <Button type="submit" disabled={!detectedProvider}>
               {savedNotice ? (
                 <>
                   <Check className="w-4 h-4" /> Saved Encrypted!
                 </>
               ) : (
-                "Save Encrypted Key"
+                "Save Key"
               )}
             </Button>
             <Button
@@ -285,6 +293,8 @@ export default function SettingsPage() {
               onClick={async () => {
                 await clearEncryptedKeyConfig();
                 setApiKey("");
+                setDetectedProvider("");
+                setDetectedModel("");
               }}
             >
               Clear

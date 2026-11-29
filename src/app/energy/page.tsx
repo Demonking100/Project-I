@@ -3,7 +3,7 @@
 import React from "react";
 import { Card, Button } from "@/components/ui/primitives";
 import { useNestStore } from "@/store/useNestStore";
-import { Zap } from "lucide-react";
+import { Zap, Gem } from "lucide-react";
 
 export default function EnergyPage() {
   const { energy, maxEnergy, sprinkles, refillEnergy } = useNestStore();
@@ -32,11 +32,13 @@ export default function EnergyPage() {
           disabled={sprinkles < 20 || energy >= maxEnergy}
           className="w-full"
         >
-          Refill ⚡ 20 💎
+          Refill <Zap className="w-3.5 h-3.5 inline" /> 20 <Gem className="w-3.5 h-3.5 inline" />
         </Button>
 
-        <div className="text-xs font-semibold text-[var(--text-muted)]">
-          Full recharge in 4h 20m • You have {sprinkles} 💎 Sprinkles
+        <div className="text-xs font-semibold text-[var(--text-muted)] flex items-center justify-center gap-1">
+          <span>Full recharge in 4h 20m • You have {sprinkles}</span>
+          <Gem className="w-3.5 h-3.5 text-[var(--purple)] inline" />
+          <span>Sprinkles</span>
         </div>
       </Card>
     </div>

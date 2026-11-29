@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Card, Tabs, Chip, Button } from "@/components/ui/primitives";
 import { Pando } from "@/components/pando/Pando";
 import { useNestStore } from "@/store/useNestStore";
-import { Lock, Check, Sparkles, Zap } from "lucide-react";
+import { Lock, Check, Sparkles, Zap, Gem } from "lucide-react";
 
 const STORE_ITEMS = [
   { id: "sage-hoodie", name: "Cozy Hoodie", cat: "Hoodies", price: 100, currency: "coins" as const, minLevel: 1 },
@@ -59,8 +59,12 @@ export default function StorePage() {
           </p>
         </div>
         <div className="flex items-center gap-2.5 text-sm font-bold">
-          <span className="nest-card px-4 py-2">⚡ {coins.toLocaleString()}</span>
-          <span className="nest-card px-4 py-2 text-[var(--purple)]">💎 {sprinkles}</span>
+          <span className="nest-card px-4 py-2 inline-flex items-center gap-1.5">
+            <Zap className="w-4 h-4 text-[var(--gold)] fill-[var(--gold)]" /> {coins.toLocaleString()}
+          </span>
+          <span className="nest-card px-4 py-2 text-[var(--purple)] inline-flex items-center gap-1.5">
+            <Gem className="w-4 h-4" /> {sprinkles}
+          </span>
         </div>
       </div>
 
@@ -126,14 +130,20 @@ export default function StorePage() {
                         onClick={() => equipRoom(room.id)}
                         className="w-full text-xs py-1.5"
                       >
-                        {equipped ? "Equipped on Home ✓" : "Equip Room"}
+                        {equipped ? (
+                          <span className="inline-flex items-center gap-1">
+                            Equipped on Home <Check className="w-3.5 h-3.5" />
+                          </span>
+                        ) : (
+                          "Equip Room"
+                        )}
                       </Button>
                     ) : (
                       <Button
                         onClick={() => buyRoom(room.id, room.price, room.currency)}
                         className="w-full text-xs py-1.5"
                       >
-                        Buy {room.currency === "sprinkles" ? "💎" : "⚡"} {room.price}
+                        Buy {room.currency === "sprinkles" ? <Gem className="w-3.5 h-3.5 inline" /> : <Zap className="w-3.5 h-3.5 inline" />} {room.price}
                       </Button>
                     )}
                   </Card>
@@ -154,7 +164,15 @@ export default function StorePage() {
                   disabled={xpBoostActive || coins < 80}
                   className="w-full text-xs"
                 >
-                  {xpBoostActive ? "Active Now ✓" : "Buy ⚡ 80 Coins"}
+                  {xpBoostActive ? (
+                    <span className="inline-flex items-center gap-1">
+                      Active Now <Check className="w-3.5 h-3.5" />
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1">
+                      Buy <Zap className="w-3.5 h-3.5" /> 80 Coins
+                    </span>
+                  )}
                 </Button>
               </Card>
 
@@ -170,7 +188,9 @@ export default function StorePage() {
                   disabled={coins < 60}
                   className="w-full text-xs"
                 >
-                  Buy ⚡ 60 Coins
+                  <span className="inline-flex items-center gap-1">
+                    Buy <Zap className="w-3.5 h-3.5" /> 60 Coins
+                  </span>
                 </Button>
               </Card>
             </div>
@@ -221,7 +241,7 @@ export default function StorePage() {
                         }}
                         className="w-full text-xs py-1.5"
                       >
-                        {item.currency === "sprinkles" ? "💎" : "⚡"} {item.price}
+                        {item.currency === "sprinkles" ? <Gem className="w-3.5 h-3.5 inline" /> : <Zap className="w-3.5 h-3.5 inline" />} {item.price}
                       </Button>
                     )}
                   </Card>

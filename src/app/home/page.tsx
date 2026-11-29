@@ -6,7 +6,7 @@ import { Card, ProgressBar, Button } from "@/components/ui/primitives";
 import { Pando } from "@/components/pando/Pando";
 import { SpeechBubble } from "@/components/pando/SpeechBubble";
 import { useNestStore, PandoState } from "@/store/useNestStore";
-import { Check, Flame, Zap, Sparkles, ArrowRight } from "lucide-react";
+import { Check, Flame, Zap, Sparkles, ArrowRight, Gem, Hand, BookOpen, Leaf, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ROOM_THEMES: Record<string, string> = {
@@ -16,28 +16,28 @@ const ROOM_THEMES: Record<string, string> = {
   "midnight-loft": "from-[#D9E2EC] via-[#F4F6F9] to-[#E2E8F0] dark:from-[#1B222C] dark:via-[#22252E] dark:to-[#1E1F29]",
 };
 
-const QUICK_REACTIONS: { label: string; emoji: string; state: PandoState; quips: string[] }[] = [
+const QUICK_REACTIONS: { label: string; icon: React.ReactNode; state: PandoState; quips: string[] }[] = [
   {
     label: "High-Five",
-    emoji: "✋",
+    icon: <Hand className="w-3.5 h-3.5 text-[var(--primary)]" />,
     state: "celebrate",
-    quips: ["Slap! +100% brainpower activated! 🧠", "Best study duo ever! 🔥"],
+    quips: ["Slap! +100% brainpower activated!", "Best study duo ever!"],
   },
   {
     label: "Study",
-    emoji: "📚",
+    icon: <BookOpen className="w-3.5 h-3.5 text-[var(--sage)]" />,
     state: "studying",
-    quips: ["Shh... locking in! No reels allowed! 📵", "One chapter at a time, we got this!"],
+    quips: ["Shh... locking in! No reels allowed!", "One chapter at a time, we got this!"],
   },
   {
     label: "Snack",
-    emoji: "🎋",
+    icon: <Leaf className="w-3.5 h-3.5 text-[var(--sage)]" />,
     state: "eating",
-    quips: ["Brain fuel! Don't forget to drink water too 💧", "Nom nom... tastes like an A+!"],
+    quips: ["Brain fuel! Don't forget to drink water too.", "Nom nom... tastes like an A+!"],
   },
   {
     label: "Nap",
-    emoji: "😴",
+    icon: <Moon className="w-3.5 h-3.5 text-[var(--purple)]" />,
     state: "sleeping",
     quips: ["5-min power nap... wake me for Pomodoro! zZz", "Resting braincells = stronger memory!"],
   },
@@ -74,8 +74,8 @@ export default function HomePage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold">
-            Hey, {userName}! ☀️
+          <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2">
+            Hey, {userName}! <Sun className="w-6 h-6 text-[var(--gold)]" />
           </h1>
           <p className="text-sm text-[var(--text-muted)]">
             Every small study sprint counts today.
@@ -94,7 +94,7 @@ export default function HomePage() {
             href="/store"
             className="nest-card px-4 py-2 flex items-center gap-2 text-sm font-bold hover:-translate-y-0.5 transition-transform"
           >
-            <span className="text-[var(--purple)]">💎</span>
+            <Gem className="w-4 h-4 text-[var(--purple)]" />
             <span>{sprinkles}</span>
             <span className="text-xs text-[var(--text-muted)] font-normal">Sprinkles</span>
           </Link>
@@ -109,7 +109,7 @@ export default function HomePage() {
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h2 className="font-display text-xl font-bold flex items-center gap-1.5">
-                  Meet Pando 🐼
+                  Meet Pando <Sparkles className="w-4 h-4 text-[var(--primary)]" />
                 </h2>
                 <p className="text-xs font-semibold text-[var(--text-muted)]">
                   Level {level} • Tap Pando or react below!
@@ -140,9 +140,9 @@ export default function HomePage() {
                     const msg = r.quips[Math.floor(Math.random() * r.quips.length)];
                     setPandoMood(r.state, msg);
                   }}
-                  className="rounded-full bg-[var(--card)]/85 border border-[var(--card-border)] px-3 py-1 text-xs font-bold hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--card)]/85 border border-[var(--card-border)] px-3 py-1 text-xs font-bold hover:scale-105 active:scale-95 transition-transform cursor-pointer"
                 >
-                  {r.emoji} {r.label}
+                  {r.icon} {r.label}
                 </button>
               ))}
             </div>
@@ -170,7 +170,7 @@ export default function HomePage() {
               disabled={sprinkles < 15 || energy >= maxEnergy}
               className="text-xs px-4 py-2"
             >
-              Refill (15 💎)
+              Refill (15 <Gem className="w-3.5 h-3.5 text-[var(--purple)] inline" />)
             </Button>
           </Card>
         </div>
@@ -223,8 +223,8 @@ export default function HomePage() {
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-[var(--primary)] shrink-0">
-                    🔥 {task.xp}
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] shrink-0">
+                    <Flame className="w-3.5 h-3.5" /> {task.xp}
                   </span>
                 </button>
               ))}

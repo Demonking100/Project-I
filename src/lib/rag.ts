@@ -17,8 +17,8 @@ export interface TextChunk {
 
 export function chunkPages(pages: RawPage[], docId: string): TextChunk[] {
   const chunks: TextChunk[] = [];
-  const TARGET_CHARS = 3000; // ~750-800 tokens
-  const OVERLAP_CHARS = 400; // ~100 tokens
+  const TARGET_CHARS = 2400; // ~600 tokens for leaner retrieval
+  const OVERLAP_CHARS = 300;
 
   for (const page of pages) {
     const clean = page.text.replace(/\s+/g, " ").trim();
@@ -58,7 +58,7 @@ export function chunkPages(pages: RawPage[], docId: string): TextChunk[] {
 export function retrieveTopChunks(
   query: string,
   candidates: TextChunk[],
-  topK = 6
+  topK = 4
 ): TextChunk[] {
   const terms = query
     .toLowerCase()
@@ -84,6 +84,48 @@ export function retrieveTopChunks(
   return scored.slice(0, topK).map((s) => s.chunk);
 }
 
+/**
+ * Compresses retrieved chunks to the most relevant sentences to cut token usage by ~70%.
+ */
+export function compressChunksForPrompt(
+  query: string,
+  chunks: TextChunk[],
+  maxChars = 1800
+): { context: string; approxTokens: number } {
+  const terms = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+
+  const parts: string[] = [];
+  let used = 0;
+
+  for (const c of chunks) {
+    const sentences = c.content.split(/(?<=[.!?])\s+/);
+    const ranked = sentences
+      .map((s) => {
+        const l = s.toLowerCase();
+        const hits = terms.reduce((acc, t) => acc + (l.includes(t) ? 1 : 0), 0);
+        return { s, hits };
+      })
+      .sort((a, b) => b.hits - a.hits);
+
+    const snippet = ranked
+      .slice(0, 4)
+      .map((r) => r.s)
+      .join(" ")
+      .slice(0, 520);
+
+    const block = `[${c.docTitle ?? "Book"}, p.${c.pageNumber}] ${snippet}`;
+    if (used + block.length > maxChars && parts.length > 0) break;
+    parts.push(block);
+    used += block.length;
+  }
+
+  const context = parts.join("\n---\n");
+  return { context, approxTokens: Math.ceil(context.length / 4) };
+}
+
 export function buildLanguageModel(
   provider: string,
   modelName: string,
@@ -92,7 +134,7 @@ export function buildLanguageModel(
   switch (provider) {
     case "anthropic": {
       const anthropic = createAnthropic({ apiKey });
-      return anthropic(modelName || "claude-3-5-sonnet-latest");
+      return anthropic(modelName || "claude-3-5-haiku-latest");
     }
     case "google": {
       const google = createGoogleGenerativeAI({ apiKey });
@@ -104,6 +146,13 @@ export function buildLanguageModel(
         baseURL: "https://openrouter.ai/api/v1",
       });
       return openrouter(modelName || "openai/gpt-4o-mini");
+    }
+    case "groq": {
+      const groq = createOpenAI({
+        apiKey,
+        baseURL: "https://api.groq.com/openai/v1",
+      });
+      return groq(modelName || "llama-3.1-8b-instant");
     }
     case "openai":
     default: {

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Card, Tabs, Button, Modal } from "@/components/ui/primitives";
 import { useNestStore, TaskCategory } from "@/store/useNestStore";
-import { Check, Plus, BookOpen, Heart, Sparkles } from "lucide-react";
+import { Check, Plus, BookOpen, Heart, Sparkles, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES: TaskCategory[] = ["Focus", "Wellness", "Personal"];
@@ -108,8 +108,8 @@ export default function TasksPage() {
                         <div className="text-xs text-[var(--text-muted)]">{task.subtitle}</div>
                       </div>
                     </div>
-                    <span className="rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-3 py-1 text-xs font-bold shrink-0">
-                      🔥 {task.xp} XP
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-3 py-1 text-xs font-bold shrink-0">
+                      <Flame className="w-3.5 h-3.5" /> {task.xp} XP
                     </span>
                   </Card>
                 ))}
