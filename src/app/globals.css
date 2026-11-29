@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  --font-nunito: "Nunito";
+  --font-fredoka: "Fredoka";
+  --bg: #FFFBF5;
+  --bg-soft: #FFF6EC;
+  --card: #FFFFFF;
+  --card-border: rgba(0, 0, 0, 0.05);
+  --text: #2B2A33;
+  --text-muted: #8A8794;
+  --primary: #FF6B4A;
+  --primary-soft: rgba(255, 107, 74, 0.12);
+  --sage: #7FA65A;
+  --sage-light: #A8C686;
+  --sage-soft: rgba(127, 166, 90, 0.14);
+  --purple: #8B6CF0;
+  --purple-light: #B9A4FF;
+  --purple-soft: rgba(139, 108, 240, 0.13);
+  --pink: #FFB8C6;
+  --pink-soft: rgba(255, 184, 198, 0.25);
+  --gold: #F6B73C;
+  --gold-soft: rgba(246, 183, 60, 0.16);
+  --sky: #9FD3F2;
+  --sky-soft: rgba(159, 211, 242, 0.22);
+  --shadow-card: 0 8px 30px rgba(90, 70, 40, 0.08);
+  --shadow-soft: 0 4px 16px rgba(90, 70, 40, 0.05);
+}
+
+.dark {
+  --bg: #1B191F;
+  --bg-soft: #232028;
+  --card: #27242D;
+  --card-border: rgba(255, 255, 255, 0.07);
+  --text: #F5F1EB;
+  --text-muted: #A4A0AE;
+  --primary: #FF7A5C;
+  --primary-soft: rgba(255, 122, 92, 0.18);
+  --sage: #91B86C;
+  --sage-light: #B4D296;
+  --sage-soft: rgba(145, 184, 108, 0.18);
+  --purple: #9C82F5;
+  --purple-light: #C6B5FF;
+  --purple-soft: rgba(156, 130, 245, 0.18);
+  --pink: #F2A3B3;
+  --pink-soft: rgba(242, 163, 179, 0.18);
+  --gold: #F6BE4F;
+  --gold-soft: rgba(246, 190, 79, 0.18);
+  --sky: #7FC0E8;
+  --sky-soft: rgba(127, 192, 232, 0.18);
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.32);
+  --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-fredoka), system-ui, sans-serif;
+}
+
+.nest-card {
+  background-color: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.nest-blob-bg {
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(255, 184, 198, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 86% 10%, rgba(159, 211, 242, 0.2) 0%, transparent 36%),
+    radial-gradient(circle at 75% 84%, rgba(168, 198, 134, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 18% 82%, rgba(246, 183, 60, 0.14) 0%, transparent 35%);
+}
+
+.dark .nest-blob-bg {
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(255, 122, 92, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 86% 10%, rgba(139, 108, 240, 0.1) 0%, transparent 36%),
+    radial-gradient(circle at 75% 84%, rgba(127, 166, 90, 0.08) 0%, transparent 40%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(138, 135, 148, 0.25);
+  border-radius: 9999px;
+}
