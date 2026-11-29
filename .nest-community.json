@@ -1,0 +1,58 @@
+{
+  "groups": [
+    {
+      "id": "g-dsa",
+      "name": "DSA & Coding Ground",
+      "topic": "Algorithms, LeetCode & System Design",
+      "members": [
+        "SilentPanda-402",
+        "ZenOwl-119",
+        "Friend"
+      ]
+    },
+    {
+      "id": "g-exams",
+      "name": "Exam Prep Room",
+      "topic": "Daily Pomodoro sprints & notes",
+      "members": [
+        "CalmFox-881",
+        "Friend"
+      ]
+    },
+    {
+      "id": "g-calm",
+      "name": "Mindful Study Club",
+      "topic": "Breathing, journaling & steady habits",
+      "members": [
+        "BrightBear-204"
+      ]
+    }
+  ],
+  "posts": [
+    {
+      "id": "gp-1",
+      "groupId": "g-dsa",
+      "author": "SilentPanda-402",
+      "content": "Finished 2 binary search problems and a 45m focus sprint. Anyone revising DP tonight?",
+      "time": "1h ago",
+      "likes": 4,
+      "replies": [
+        {
+          "id": "r-1",
+          "author": "ZenOwl-119",
+          "content": "Yes! Doing 0/1 Knapsack right now.",
+          "time": "42m ago"
+        }
+      ]
+    },
+    {
+      "id": "gp-2",
+      "groupId": "g-exams",
+      "author": "CalmFox-881",
+      "content": "Uploaded my OS notes to AI Teacher and generated a 5-question quiz. Super helpful.",
+      "time": "3h ago",
+      "likes": 6,
+      "replies": []
+    }
+  ]
+}

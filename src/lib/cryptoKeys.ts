@@ -17,7 +17,7 @@ export function detectProviderFromKey(rawKey: string): {
     return { provider: "anthropic", model: "claude-3-5-haiku-latest" };
   }
   if (k.startsWith("AIza")) {
-    return { provider: "google", model: "gemini-2.5-flash" };
+    return { provider: "google", model: "gemini-2.0-flash" };
   }
   if (k.startsWith("sk-or-")) {
     return { provider: "openrouter", model: "openai/gpt-4o-mini" };

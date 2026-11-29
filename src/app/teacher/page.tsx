@@ -191,11 +191,6 @@ export default function TeacherPage() {
     if (!promptText.trim() || streaming) return;
     setErrorMsg(null);
 
-    if (allSelectedChunks.length === 0) {
-      setErrorMsg("Select or upload at least one PDF/Note in the Study Library panel first.");
-      return;
-    }
-
     const userMsg: ChatMsg = { id: `u-${Date.now()}`, role: "user", content: promptText.trim() };
     const nextMessages = [...messages, userMsg];
     const assistantId = `a-${Date.now()}`;
@@ -203,6 +198,10 @@ export default function TeacherPage() {
 
     // Direct RAG Search Fallback if user hasn't configured an API Key yet
     if (!keyConfig?.apiKey) {
+      if (allSelectedChunks.length === 0) {
+        setErrorMsg("Click 'Add API Key' above to chat with Pando, or upload/select notes for offline search.");
+        return;
+      }
       const hits = retrieveTopChunks(promptText, allSelectedChunks, 3);
       const reply =
         hits.length > 0
@@ -235,7 +234,7 @@ export default function TeacherPage() {
         },
         body: JSON.stringify({
           messages: nextMessages
-            .filter((m) => m.id !== "welcome")
+            .filter((m) => m.id !== "welcome" && m.content.trim().length > 0)
             .map((m) => ({ role: m.role, content: m.content })),
           chunks: allSelectedChunks,
           level,
@@ -246,6 +245,7 @@ export default function TeacherPage() {
       if (!res.ok || !res.body) {
         const err = await res.json().catch(() => ({ error: "Request failed" }));
         setErrorMsg(err.error ?? "Request failed");
+        setMessages((prev) => prev.filter((m) => m.id !== assistantId));
         setStreaming(false);
         return;
       }
@@ -257,23 +257,21 @@ export default function TeacherPage() {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        for (const line of chunk.split("\n")) {
-          if (line.startsWith("0:")) {
-            try {
-              acc += JSON.parse(line.slice(2));
-              setMessages((prev) =>
-                prev.map((m) => (m.id === assistantId ? { ...m, content: acc } : m))
-              );
-            } catch {
-              // skip partial json
-            }
-          }
-        }
+        acc += decoder.decode(value, { stream: true });
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantId ? { ...m, content: acc } : m))
+        );
       }
-      awardXp(5);
+
+      if (!acc.trim()) {
+        setErrorMsg("No response received. Please check your API key or quota.");
+        setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+      } else {
+        awardXp(5);
+      }
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : "Streaming error");
+      setMessages((prev) => prev.filter((m) => m.id !== assistantId));
     } finally {
       setStreaming(false);
     }
