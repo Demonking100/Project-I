@@ -32,21 +32,74 @@ const chatSchema = z.object({
 
 function getModelFallbacks(provider: string, requestedModel: string): string[] {
   if (provider === "google") {
-    const candidates = [
-      requestedModel,
-      "gemini-2.5-flash",
-      "gemini-2.0-flash",
-      "gemini-1.5-flash",
-    ].filter(Boolean);
-    return Array.from(new Set(candidates));
+    return Array.from(
+      new Set([requestedModel, "gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-flash"].filter(Boolean))
+    );
+  }
+  if (provider === "groq") {
+    return Array.from(
+      new Set([requestedModel, "llama-3.3-70b-versatile", "llama-3.1-8b-instant"].filter(Boolean))
+    );
+  }
+  if (provider === "openrouter") {
+    return Array.from(
+      new Set(
+        [
+          requestedModel,
+          "meta-llama/llama-3.3-70b-instruct:free",
+          "google/gemini-2.0-flash-exp:free",
+          "openai/gpt-4o-mini",
+        ].filter(Boolean)
+      )
+    );
   }
   return [requestedModel || "gpt-4o-mini"];
+}
+
+async function callGeminiDirectRest(
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  messages: Array<{ role: "user" | "assistant"; content: string }>
+): Promise<string> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const contents = messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }],
+  }));
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents,
+      generationConfig: { maxOutputTokens: 1024 },
+    }),
+  });
+
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    error?: { message?: string };
+  };
+
+  if (!res.ok) {
+    throw new Error(data.error?.message ?? `Gemini API error (${res.status})`);
+  }
+
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  if (!text.trim()) throw new Error("Gemini returned an empty response.");
+  return text;
 }
 
 export async function POST(req: NextRequest) {
   const apiKey = req.headers.get("x-nest-api-key")?.trim();
   const provider = req.headers.get("x-nest-provider") ?? "openai";
   const modelName = req.headers.get("x-nest-model") ?? "gpt-4o-mini";
+  const customBaseUrl = req.headers.get("x-nest-base-url") ?? undefined;
 
   if (!apiKey) {
     return NextResponse.json(
@@ -94,12 +147,12 @@ RULES:
 2. Explanation depth: ${level} (ELI5 = very simple analogies; Normal = clear step-by-step; Advanced = technical depth).
 3. Teach clearly with intuition, a concrete example, and end with one quick check-in question.`;
 
-  const candidates = getModelFallbacks(provider, modelName);
+  const candidates = customBaseUrl ? [modelName || "gpt-4o-mini"] : getModelFallbacks(provider, modelName);
   let lastError = "Failed to get response from AI provider.";
 
   for (const candidateModel of candidates) {
     try {
-      const model = buildLanguageModel(provider, candidateModel, apiKey);
+      const model = buildLanguageModel(provider, candidateModel, apiKey, customBaseUrl);
       const result = streamText({
         model,
         system: systemPrompt,
@@ -141,6 +194,21 @@ RULES:
       });
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  // Direct Gemini REST API fallback if AI SDK Google adapter failed
+  if (provider === "google" && !customBaseUrl) {
+    for (const candidateModel of candidates) {
+      try {
+        const text = await callGeminiDirectRest(apiKey, candidateModel, systemPrompt, cleanMessages);
+        return new Response(text, {
+          status: 200,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : String(err);
+      }
     }
   }
 

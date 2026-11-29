@@ -13,6 +13,8 @@ import {
   loadEncryptedKeyConfig,
   saveEncryptedKeyConfig,
   detectProviderFromKey,
+  PROVIDER_DEFAULTS,
+  LLMProvider,
   SavedKeyConfig,
 } from "@/lib/cryptoKeys";
 import { retrieveTopChunks } from "@/lib/rag";
@@ -43,13 +45,9 @@ Binary search works on sorted arrays by repeatedly dividing the search interval 
 Chapter 2: Dynamic Programming (DP).
 Dynamic Programming solves complex problems by breaking them into overlapping subproblems and storing results (memoization or tabulation) so each subproblem is solved only once. Classic examples include Fibonacci, 0/1 Knapsack, and Longest Common Subsequence.`;
 
-const PROVIDER_LABELS: Record<string, string> = {
-  openai: "OpenAI",
-  anthropic: "Anthropic",
-  google: "Google Gemini",
-  openrouter: "OpenRouter",
-  groq: "Groq",
-};
+const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(PROVIDER_DEFAULTS).map(([k, v]) => [k, v.label])
+);
 
 export default function TeacherPage() {
   const {
@@ -65,6 +63,9 @@ export default function TeacherPage() {
   const [keyConfig, setKeyConfig] = useState<SavedKeyConfig | null>(null);
   const [keyModal, setKeyModal] = useState(false);
   const [rawKeyInput, setRawKeyInput] = useState("");
+  const [overrideProvider, setOverrideProvider] = useState<"auto" | LLMProvider>("auto");
+  const [customModel, setCustomModel] = useState("");
+  const [customBaseUrl, setCustomBaseUrl] = useState("");
   const [level, setLevel] = useState<"ELI5" | "Normal" | "Advanced">("Normal");
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
@@ -92,18 +93,29 @@ export default function TeacherPage() {
   useEffect(() => {
     loadEncryptedKeyConfig().then((cfg) => {
       setKeyConfig(cfg);
-      if (cfg?.apiKey) setRawKeyInput(cfg.apiKey);
+      if (cfg?.apiKey) {
+        setRawKeyInput(cfg.apiKey);
+        if (cfg.baseUrl) setCustomBaseUrl(cfg.baseUrl);
+        if (cfg.model) setCustomModel(cfg.model);
+      }
     });
   }, []);
 
   const detectedPreview =
-    rawKeyInput.trim().length > 8 ? detectProviderFromKey(rawKeyInput) : null;
+    rawKeyInput.trim().length > 6 ? detectProviderFromKey(rawKeyInput) : null;
 
   const handleQuickSaveKey = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rawKeyInput.trim()) return;
-    const { provider, model } = detectProviderFromKey(rawKeyInput);
-    const cfg: SavedKeyConfig = { provider, model, apiKey: rawKeyInput.trim() };
+    const auto = detectProviderFromKey(rawKeyInput);
+    const finalProvider = overrideProvider === "auto" ? auto.provider : overrideProvider;
+    const def = PROVIDER_DEFAULTS[finalProvider];
+    const cfg: SavedKeyConfig = {
+      provider: finalProvider,
+      model: customModel.trim() || (overrideProvider === "auto" ? auto.model : def.model),
+      apiKey: rawKeyInput.trim(),
+      baseUrl: customBaseUrl.trim() || def.baseUrl,
+    };
     await saveEncryptedKeyConfig(cfg);
     setKeyConfig(cfg);
     setKeyModal(false);
@@ -231,6 +243,7 @@ export default function TeacherPage() {
           "x-nest-provider": keyConfig.provider || auto.provider,
           "x-nest-model": keyConfig.model || auto.model,
           "x-nest-api-key": keyConfig.apiKey,
+          ...(keyConfig.baseUrl ? { "x-nest-base-url": keyConfig.baseUrl } : {}),
         },
         body: JSON.stringify({
           messages: nextMessages
@@ -495,11 +508,12 @@ export default function TeacherPage() {
         </Card>
       </div>
 
-      <Modal open={keyModal} onClose={() => setKeyModal(false)} title="Paste Any AI API Key">
+      <Modal open={keyModal} onClose={() => setKeyModal(false)} title="Use Any AI API Key (Free or Paid)">
         <form onSubmit={handleQuickSaveKey} className="space-y-3">
           <p className="text-xs text-[var(--text-muted)]">
-            Paste any OpenAI (`sk-...`), Gemini (`AIza...`), Groq (`gsk_...`), Anthropic (`sk-ant-...`),
-            or OpenRouter (`sk-or-...`) key. Provider and optimal model are auto-detected. Stored encrypted on-device.
+            Paste any API key — Gemini (`AIza...`), Groq (`gsk_...`), OpenRouter (`sk-or-...`),
+            HuggingFace (`hf_...`), Cerebras (`csk-...`), OpenAI (`sk-...`), Anthropic (`sk-ant-...`),
+            or pick any custom provider below. Stored encrypted on-device.
           </p>
           <input
             type="password"
@@ -509,12 +523,69 @@ export default function TeacherPage() {
             className="w-full rounded-2xl bg-[var(--bg-soft)] border border-[var(--card-border)] px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--purple)]"
             required
           />
-          {detectedPreview && (
+          {overrideProvider === "auto" && detectedPreview && (
             <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--sage)]">
               <Cpu className="w-3.5 h-3.5" />
               Auto-detected: {PROVIDER_LABELS[detectedPreview.provider]} ({detectedPreview.model})
             </div>
           )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-muted)] mb-1">
+                Provider (optional)
+              </label>
+              <select
+                value={overrideProvider}
+                onChange={(e) => {
+                  const val = e.target.value as "auto" | LLMProvider;
+                  setOverrideProvider(val);
+                  if (val !== "auto") {
+                    setCustomModel(PROVIDER_DEFAULTS[val].model);
+                    setCustomBaseUrl(PROVIDER_DEFAULTS[val].baseUrl ?? "");
+                  } else {
+                    setCustomModel("");
+                    setCustomBaseUrl("");
+                  }
+                }}
+                className="w-full rounded-xl bg-[var(--bg-soft)] border border-[var(--card-border)] px-3 py-2 text-xs outline-none"
+              >
+                <option value="auto">Auto-Detect from Key</option>
+                {(Object.keys(PROVIDER_DEFAULTS) as LLMProvider[]).map((p) => (
+                  <option key={p} value={p}>
+                    {PROVIDER_DEFAULTS[p].label}
+                    {PROVIDER_DEFAULTS[p].freeNote ? ` (${PROVIDER_DEFAULTS[p].freeNote})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-muted)] mb-1">
+                Model (optional)
+              </label>
+              <input
+                value={customModel}
+                onChange={(e) => setCustomModel(e.target.value)}
+                placeholder="Auto"
+                className="w-full rounded-xl bg-[var(--bg-soft)] border border-[var(--card-border)] px-3 py-2 text-xs outline-none"
+              />
+            </div>
+          </div>
+
+          {overrideProvider === "custom" && (
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-muted)] mb-1">
+                OpenAI-Compatible Base URL
+              </label>
+              <input
+                value={customBaseUrl}
+                onChange={(e) => setCustomBaseUrl(e.target.value)}
+                placeholder="https://api.example.com/v1"
+                className="w-full rounded-xl bg-[var(--bg-soft)] border border-[var(--card-border)] px-3 py-2 text-xs outline-none"
+              />
+            </div>
+          )}
+
           <Button type="submit" className="w-full">
             Save & Use Key
           </Button>

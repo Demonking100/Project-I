@@ -1,31 +1,131 @@
 "use client";
 
-export type LLMProvider = "openai" | "anthropic" | "google" | "openrouter" | "groq";
+export type LLMProvider =
+  | "openai"
+  | "anthropic"
+  | "google"
+  | "openrouter"
+  | "groq"
+  | "huggingface"
+  | "cerebras"
+  | "together"
+  | "mistral"
+  | "deepseek"
+  | "custom";
 
 export interface SavedKeyConfig {
   provider: LLMProvider;
   model: string;
   apiKey: string;
+  baseUrl?: string;
 }
+
+export const PROVIDER_DEFAULTS: Record<
+  LLMProvider,
+  { label: string; model: string; baseUrl?: string; freeNote?: string }
+> = {
+  google: {
+    label: "Google Gemini",
+    model: "gemini-2.0-flash",
+    freeNote: "Free tier via Google AI Studio",
+  },
+  groq: {
+    label: "Groq",
+    model: "llama-3.3-70b-versatile",
+    baseUrl: "https://api.groq.com/openai/v1",
+    freeNote: "Fast + Free tier",
+  },
+  openrouter: {
+    label: "OpenRouter",
+    model: "meta-llama/llama-3.3-70b-instruct:free",
+    baseUrl: "https://openrouter.ai/api/v1",
+    freeNote: "Has :free models",
+  },
+  huggingface: {
+    label: "Hugging Face",
+    model: "meta-llama/Llama-3.2-3B-Instruct",
+    baseUrl: "https://router.huggingface.co/v1",
+    freeNote: "Free inference tier",
+  },
+  cerebras: {
+    label: "Cerebras",
+    model: "llama-3.3-70b",
+    baseUrl: "https://api.cerebras.ai/v1",
+    freeNote: "Ultra-fast free tier",
+  },
+  together: {
+    label: "Together AI",
+    model: "meta-llama/Llama-3.3-70B-Instruct-Turbo-Free",
+    baseUrl: "https://api.together.xyz/v1",
+    freeNote: "Free models available",
+  },
+  mistral: {
+    label: "Mistral",
+    model: "mistral-small-latest",
+    baseUrl: "https://api.mistral.ai/v1",
+    freeNote: "Free La Plateforme tier",
+  },
+  deepseek: {
+    label: "DeepSeek",
+    model: "deepseek-chat",
+    baseUrl: "https://api.deepseek.com/v1",
+  },
+  anthropic: {
+    label: "Anthropic Claude",
+    model: "claude-3-5-haiku-latest",
+  },
+  openai: {
+    label: "OpenAI",
+    model: "gpt-4o-mini",
+  },
+  custom: {
+    label: "Custom (OpenAI-Compatible)",
+    model: "gpt-4o-mini",
+    baseUrl: "",
+  },
+};
 
 export function detectProviderFromKey(rawKey: string): {
   provider: LLMProvider;
   model: string;
+  baseUrl?: string;
 } {
   const k = rawKey.trim();
   if (k.startsWith("sk-ant-")) {
-    return { provider: "anthropic", model: "claude-3-5-haiku-latest" };
+    return { provider: "anthropic", model: PROVIDER_DEFAULTS.anthropic.model };
   }
   if (k.startsWith("AIza")) {
-    return { provider: "google", model: "gemini-2.0-flash" };
+    return { provider: "google", model: PROVIDER_DEFAULTS.google.model };
   }
   if (k.startsWith("sk-or-")) {
-    return { provider: "openrouter", model: "openai/gpt-4o-mini" };
+    return {
+      provider: "openrouter",
+      model: PROVIDER_DEFAULTS.openrouter.model,
+      baseUrl: PROVIDER_DEFAULTS.openrouter.baseUrl,
+    };
   }
   if (k.startsWith("gsk_")) {
-    return { provider: "groq", model: "llama-3.1-8b-instant" };
+    return {
+      provider: "groq",
+      model: PROVIDER_DEFAULTS.groq.model,
+      baseUrl: PROVIDER_DEFAULTS.groq.baseUrl,
+    };
   }
-  return { provider: "openai", model: "gpt-4o-mini" };
+  if (k.startsWith("hf_")) {
+    return {
+      provider: "huggingface",
+      model: PROVIDER_DEFAULTS.huggingface.model,
+      baseUrl: PROVIDER_DEFAULTS.huggingface.baseUrl,
+    };
+  }
+  if (k.startsWith("csk-")) {
+    return {
+      provider: "cerebras",
+      model: PROVIDER_DEFAULTS.cerebras.model,
+      baseUrl: PROVIDER_DEFAULTS.cerebras.baseUrl,
+    };
+  }
+  return { provider: "openai", model: PROVIDER_DEFAULTS.openai.model };
 }
 
 const DB_NAME = "nest-vault";

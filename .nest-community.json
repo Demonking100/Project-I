@@ -8,7 +8,9 @@
         "SilentPanda-402",
         "ZenOwl-119",
         "Friend"
-      ]
+      ],
+      "visibility": "public",
+      "owner": "SilentPanda-402"
     },
     {
       "id": "g-exams",
@@ -17,18 +19,39 @@
       "members": [
         "CalmFox-881",
         "Friend"
-      ]
+      ],
+      "visibility": "public",
+      "owner": "CalmFox-881"
     },
     {
       "id": "g-calm",
       "name": "Mindful Study Club",
       "topic": "Breathing, journaling & steady habits",
       "members": [
-        "BrightBear-204"
-      ]
+        "BrightBear-204",
+        "Friend"
+      ],
+      "visibility": "public",
+      "owner": "BrightBear-204"
     }
   ],
   "posts": [
+    {
+      "id": "gp-1795971182452",
+      "groupId": "g-dsa",
+      "author": "Friend",
+      "content": "gelo",
+      "time": "Just now",
+      "likes": 1,
+      "replies": [
+        {
+          "id": "r-1795971189963",
+          "author": "Friend",
+          "content": "who are yoou",
+          "time": "Just now"
+        }
+      ]
+    },
     {
       "id": "gp-1",
       "groupId": "g-dsa",

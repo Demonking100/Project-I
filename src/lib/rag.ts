@@ -129,8 +129,27 @@ export function compressChunksForPrompt(
 export function buildLanguageModel(
   provider: string,
   modelName: string,
-  apiKey: string
+  apiKey: string,
+  customBaseUrl?: string
 ) {
+  const BASE_URLS: Record<string, string> = {
+    openrouter: "https://openrouter.ai/api/v1",
+    groq: "https://api.groq.com/openai/v1",
+    huggingface: "https://router.huggingface.co/v1",
+    cerebras: "https://api.cerebras.ai/v1",
+    together: "https://api.together.xyz/v1",
+    mistral: "https://api.mistral.ai/v1",
+    deepseek: "https://api.deepseek.com/v1",
+  };
+
+  if (customBaseUrl?.trim()) {
+    const custom = createOpenAI({
+      apiKey,
+      baseURL: customBaseUrl.trim(),
+    });
+    return custom(modelName || "gpt-4o-mini");
+  }
+
   switch (provider) {
     case "anthropic": {
       const anthropic = createAnthropic({ apiKey });
@@ -138,21 +157,20 @@ export function buildLanguageModel(
     }
     case "google": {
       const google = createGoogleGenerativeAI({ apiKey });
-      return google(modelName || "gemini-2.5-flash");
+      return google(modelName || "gemini-2.0-flash");
     }
-    case "openrouter": {
-      const openrouter = createOpenAI({
+    case "openrouter":
+    case "groq":
+    case "huggingface":
+    case "cerebras":
+    case "together":
+    case "mistral":
+    case "deepseek": {
+      const client = createOpenAI({
         apiKey,
-        baseURL: "https://openrouter.ai/api/v1",
+        baseURL: BASE_URLS[provider],
       });
-      return openrouter(modelName || "openai/gpt-4o-mini");
-    }
-    case "groq": {
-      const groq = createOpenAI({
-        apiKey,
-        baseURL: "https://api.groq.com/openai/v1",
-      });
-      return groq(modelName || "llama-3.1-8b-instant");
+      return client(modelName || "gpt-4o-mini");
     }
     case "openai":
     default: {
